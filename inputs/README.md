@@ -74,6 +74,30 @@ into its release after checking the hash.
 | `amelired_interest_inputs_2050.csv` (by cell, gitignored) | Ameli reduced rates for 52,704 cells and 15 technologies, built in June 2026 for the replication of the legacy model (25 MB). Tracked until 9 October 2026: `git show 79b72f2:inputs/amelired_interest_inputs_2050.csv` recovers it | the reconciling run; the supply pilot |
 | `amelired_interest_inputs_2050_center.csv` (by cell, gitignored) | The table above extended to the 54,360 cells of the September centred land table, each missing cell taking the rates of the nearest covered cell (23 MB) | the Ameli key run of September |
 | `amelired_interest_fill_2050_center.csv` (gitignored) | The 1,656 cells that fill added, with the cell each copies and the distance | review |
+| `wacc_by_country_and_technology_form.csv` | The form for rates by country and group of technologies, to be filled by the people who estimate them (below; `python -m model.finance_template`, 19 November 2026; `*_provenance.json`) | sent to Luke for the finance case of the green-serval paper |
+
+**The form for rates by country and technology.** One row for each of the 217 countries and
+territories whose rate a run uses: the 214 that hold land cells and 3 whose zones hold only sea
+cells. The rows are ordered by the potential of each country's land plants among the lowest-cost
+2,000 Mt/yr of `site` (water and construction costs that vary by location, at a uniform 5 %): 26
+countries hold that supply, Chile, Egypt, Saudi Arabia, Peru and Namibia the most. The columns:
+
+- given: `iso3` and `country` (Natural Earth's 1:10m map), `sovereign_iso3`, `ameli_region`,
+  `land_cells` (of the 16,885), `sea_cells` (of the 40,197, in the zones whose sovereign is the
+  country; the other 24,254 are in international waters), `site_lowest_cost_supply_mt`, and
+  Ameli et al.'s rates in % (`ameli_reduced_pct`, `ameli_lowcarbon_pct`);
+- to fill: a rate in % for each group of technologies, `solar_pct` (`solar`, `solar_tracking`),
+  `onshore_wind_pct` (`wind` of the land plants), `offshore_wind_pct` (`wind` of the sea plants),
+  `battery_pct` (`battery_storage`, `battery_pcs_charge`, `battery_pcs_discharge`), `hydrogen_pct`
+  (`electrolysis`, `hydrogen_compression`, `compressed_hydrogen_store`, `hydrogen_from_storage`,
+  `hydrogen_fuel_cell`) and `ammonia_pct` (`ammonia_synthesis`, `ammonia`); `all_pct` for every
+  group left blank; and `rate_year`, `source` and `notes`.
+
+A filled form becomes two finance tables: one by country for the land plants, and one by cell for
+the sea plants, through `sea_finance_table` of `model/sea_cells.py`, which needs to take a rate per
+technology for this. The model's penalty components (`penalty_link`, `accumulated_penalty`) take
+`all_pct`. The water pipelines keep the 5 % of `site_costs.water_pipeline.discount_rate` in
+`parameters.yaml`.
 
 ## `site_costs/`: location factors
 

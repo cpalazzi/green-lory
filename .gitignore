@@ -58,6 +58,8 @@ references/
 /inputs/finance/*
 !/inputs/finance/*_by_country.csv
 !/inputs/finance/*_by_country_provenance.json
+!/inputs/finance/*_form.csv
+!/inputs/finance/*_form_provenance.json
 !/inputs/finance/ameli2021_tiam_ucl_regions.csv
 !/inputs/finance/ameli2021_wacc_by_region.csv
 

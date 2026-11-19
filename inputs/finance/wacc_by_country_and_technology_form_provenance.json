@@ -1,0 +1,52 @@
+{
+  "written_by": "python -m model.finance_template",
+  "rows": 217,
+  "sha256": "91f71c1032d1dcc80bb6fed8e797746eeef8601bc10944c18bbd656a8c0bf814",
+  "inputs": {
+    "cell_countries": {
+      "path": "inputs/cells/cell_countries.csv",
+      "sha256": "d92ab08a314a0f22e6723076cdc026d04f26e9cbfb6fe9c738929159ae3a6cf5"
+    },
+    "ameli_lowcarbon": {
+      "path": "inputs/finance/ameli2021_lowcarbon_wacc_by_country.csv",
+      "sha256": "3ba3673913295f9cd9d944093bb75bf04ae29538b23d1447b2c4a905a62c3de3"
+    },
+    "ameli_reduced": {
+      "path": "inputs/finance/ameli2021_reduced_wacc_by_country.csv",
+      "sha256": "7dd9f2bbd3521aad9fc6dd4fc2e3d9314dcc8190984024434f0e7308b87364c6"
+    }
+  },
+  "run_manifests": {
+    "gl_dea2050_wacc5_bspat_wspat_land100oct_fixed": "294ce48fe9849eb960129d7db810acf9be04d02d10d1a5fe33d8ebd2f19418ba",
+    "gl_dea2050_wacc5_bflat_wflat_land100oct_fixed_offshore_mpa": "9b1a05f440e6858fbc507cc4b6a0dd0fa1b7ead18603277bc9ace74ace47177b"
+  },
+  "supply_mt_per_year": 2000.0,
+  "technology_groups": {
+    "solar_pct": [
+      "solar",
+      "solar_tracking"
+    ],
+    "onshore_wind_pct": [
+      "wind"
+    ],
+    "offshore_wind_pct": [
+      "wind"
+    ],
+    "battery_pct": [
+      "battery_storage",
+      "battery_pcs_charge",
+      "battery_pcs_discharge"
+    ],
+    "hydrogen_pct": [
+      "electrolysis",
+      "hydrogen_compression",
+      "compressed_hydrogen_store",
+      "hydrogen_from_storage",
+      "hydrogen_fuel_cell"
+    ],
+    "ammonia_pct": [
+      "ammonia_synthesis",
+      "ammonia"
+    ]
+  }
+}
