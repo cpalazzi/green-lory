@@ -27,7 +27,7 @@
         --country-reference inputs/cells/country_reference_20260928_v1.csv --minimum-capacity 1 --drop-unassigned \
         --output <new dir>
 
-The network itself runs in the green-porpoise repository (``legacy_gpo/``; linked here,
+The network itself runs in the green-porpoise repository (``src/legacy_gpo/``; linked here,
 untracked, as ``legacy_gpo/``), which reads ``suppliers_USD2018.csv`` and its provenance file
 (``--supplier-table``). Exports written before 30 October 2026 name the provenance file
 ``contract.json``.

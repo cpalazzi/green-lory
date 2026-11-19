@@ -79,7 +79,8 @@ python legacy_lcoa/build_legacy_supplier_table.py --rule stated_method --anchor 
 
 The network step reads `gpo_export/suppliers_USD2018.csv` and the provenance file beside it
 through the published network, `python -m legacy_gpo.run --supplier-table <suppliers_USD2018.csv>`
-(`legacy_gpo/` of the green-porpoise repository, linked as `../legacy_gpo/`; ARC:
+(`src/legacy_gpo/` of the green-porpoise repository, linked as `../legacy_gpo/`; ARC, from a
+release that holds `legacy_gpo/` at its root:
 `legacy_gpo/arc/submit_network_run.sh --supplier-table <suppliers_USD2018.csv>`). Exports written
 before 30 October 2026 name the provenance file `contract.json`.
 
