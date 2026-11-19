@@ -50,7 +50,7 @@ PORTS_CSV = DATA_DIR / "ports" / "verschuur2024_ports.csv"
 # the tables it writes to inputs/site_costs/)
 NELSON_TRAVEL_TIME_DIR = DATA_DIR / "accessibility" / "nelson2019_travel_time"
 GLWD_AREA_DIR = DATA_DIR / "water" / "glwd_v2" / "GLWD_v2_0_area_by_class_ha"
-GEONAMES_AU_FILE = DATA_DIR / "gazetteer" / "geonames_au" / "AU.txt"
+GEONAMES_AU_FILE = DATA_DIR / "place_names" / "geonames_au" / "AU.txt"
 EEZ_SHAPEFILE = DATA_DIR / "marine_regions" / "world_eez_v12_wfs" / "eez.shp"
 SITE_COSTS_DIR = INPUTS_DIR / "site_costs"
 TECH_DIR = INPUTS_DIR / "tech"
