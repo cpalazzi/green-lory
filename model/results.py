@@ -295,8 +295,9 @@ def lowest_feasible_plant(land: pd.DataFrame, sea: pd.DataFrame,
     return cheapest.sort_values(["latitude", "longitude"]).reset_index(drop=True)
 
 
-# What a map of plants shows, by the sites option of select_plants
-SITES = {"land": "land plants", "sea": "sea plants", "both": "the cheaper of each cell's land and sea plants"}
+# What a map of plants shows, by the sites option of select_plants, and the note under a map of both
+SITES = {"land": "land plants", "sea": "sea plants", "both": "land and sea plants"}
+SITE_NOTES = {"both": "Where a cell holds a land plant and a sea plant, the map shows the cheaper of the two."}
 
 
 def select_plants(land: pd.DataFrame, sea: pd.DataFrame, sites: str,
@@ -938,7 +939,8 @@ def _map_axes(ax, extent: tuple[float, float, float, float]) -> None:
 def plot_maps(frames: Mapping[str, pd.DataFrame], column: str, *, title: str, label: str, scale: str = "linear",
               limits: tuple[float, float] | None = None, ramp: Sequence[str] | str = SEQUENTIAL, above: str = "",
               categories: Mapping[str, str] | None = None, background: pd.DataFrame | None = None,
-              background_label: str = "", notes: Mapping[str, str] | None = None, width: float = 10.0):
+              background_label: str = "", notes: Mapping[str, str] | None = None, note: str = "",
+              width: float = 10.0):
     """Maps of one column of several surfaces, one panel each, on one colour scale; returns the figure.
 
     frames: panel title -> surface ("" for a panel without a title). scale: "linear" for levels, on
@@ -952,7 +954,7 @@ def plot_maps(frames: Mapping[str, pd.DataFrame], column: str, *, title: str, la
     value of a categorical column, in the key's order; a key titled label replaces the colour bar.
     background: cells drawn in grey under each panel, such as the land cells under a map of sea
     plants, with background_label in the key. notes: text for a box in the lower left corner of a
-    panel (panel title -> text).
+    panel (panel title -> text). note: a line under the maps, above the key, such as SITE_NOTES.
     """
     import matplotlib.pyplot as plt
     from matplotlib.colors import BoundaryNorm, ListedColormap
@@ -1005,9 +1007,10 @@ def plot_maps(frames: Mapping[str, pd.DataFrame], column: str, *, title: str, la
     if categories is None:
         bar = fig.colorbar(mesh, ax=axes, extend=extend, shrink=0.95 if len(axes) == 1 else 0.6)
         bar.set_label(label, color=INK)
-    if handles:
-        fig.legend(handles=handles, title=label if categories is not None else None, loc="outside lower center",
-                   ncols=len(handles), frameon=False, fontsize=9)
+    if handles or note:
+        heading = "\n".join(text for text in (label if categories is not None else "", note) if text)
+        fig.legend(handles=handles, title=heading or None, loc="outside lower center", ncols=max(len(handles), 1),
+                   frameon=False, fontsize=9, title_fontsize=9 if note else None)
     return fig
 
 
