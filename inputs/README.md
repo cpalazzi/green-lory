@@ -74,29 +74,49 @@ into its release after checking the hash.
 | `amelired_interest_inputs_2050.csv` (by cell, gitignored) | Ameli reduced rates for 52,704 cells and 15 technologies, built in June 2026 for the replication of the legacy model (25 MB). Tracked until 9 October 2026: `git show 79b72f2:inputs/amelired_interest_inputs_2050.csv` recovers it | the reconciling run; the supply pilot |
 | `amelired_interest_inputs_2050_center.csv` (by cell, gitignored) | The table above extended to the 54,360 cells of the September centred land table, each missing cell taking the rates of the nearest covered cell (23 MB) | the Ameli key run of September |
 | `amelired_interest_fill_2050_center.csv` (gitignored) | The 1,656 cells that fill added, with the cell each copies and the distance | review |
-| `wacc_by_country_and_technology_form.csv` | The form for rates by country and group of technologies, to be filled by the people who estimate them (below; `python -m model.finance_template`, 19 November 2026; `*_provenance.json`) | sent to Luke for the finance case of the green-serval paper |
+| `wacc_by_country_and_technology_form.csv`, `wacc_by_country_and_technology_form.xlsx` | The form for rates by place (a country, a region within it or a site) and group of technologies, to be filled by the people who estimate them: the form's columns with three example rows, and a workbook to send that adds what to fill, the technologies and the countries (below; `python -m model.finance_template`, 19 November 2026; `*_provenance.json`) | for Luke, for the finance case of the green-serval paper |
 
-**The form for rates by country and technology.** One row for each of the 217 countries and
-territories whose rate a run uses: the 214 that hold land cells and 3 whose zones hold only sea
-cells. The rows are ordered by the potential of each country's land plants among the lowest-cost
-2,000 Mt/yr of `site` (water and construction costs that vary by location, at a uniform 5 %): 26
-countries hold that supply, Chile, Egypt, Saudi Arabia, Peru and Namibia the most. The columns:
+**The form for rates by place and technology.** One row for each place that has rates, with the
+columns:
 
-- given: `iso3` and `country` (Natural Earth's 1:10m map), `sovereign_iso3`, `ameli_region`,
-  `land_cells` (of the 16,885), `sea_cells` (of the 40,197, in the zones whose sovereign is the
-  country; the other 24,254 are in international waters), `site_lowest_cost_supply_mt`, and
-  Ameli et al.'s rates in % (`ameli_reduced_pct`, `ameli_lowcarbon_pct`);
-- to fill: a rate in % for each group of technologies, `solar_pct` (`solar`, `solar_tracking`),
+- the place: `iso3` and `country` (Natural Earth's 1:10m map), and for a rate that covers part
+  of the country, `region` (a state, province or other region within it, by name or ISO 3166-2
+  code) or `latitude` and `longitude` (a site, in decimal degrees);
+- a rate in % a year for each group of technologies, `solar_pct` (`solar`, `solar_tracking`),
   `onshore_wind_pct` (`wind` of the land plants), `offshore_wind_pct` (`wind` of the sea plants),
-  `battery_pct` (`battery_storage`, `battery_pcs_charge`, `battery_pcs_discharge`), `hydrogen_pct`
-  (`electrolysis`, `hydrogen_compression`, `compressed_hydrogen_store`, `hydrogen_from_storage`,
-  `hydrogen_fuel_cell`) and `ammonia_pct` (`ammonia_synthesis`, `ammonia`); `all_pct` for every
-  group left blank; and `rate_year`, `source` and `notes`.
+  `battery_pct` (`battery_storage`, `battery_pcs_charge`, `battery_pcs_discharge`),
+  `hydrogen_pct` (`electrolysis`, `hydrogen_compression`, `compressed_hydrogen_store`,
+  `hydrogen_from_storage`, `hydrogen_fuel_cell`) and `ammonia_pct` (`ammonia_synthesis`,
+  `ammonia`); `all_pct`, one rate for the whole plant, which also stands for every group left
+  blank;
+- `rate_year`, `source` and `notes`.
+
+Three example rows, whose `source` is `Example`, show a whole country, a region and a site;
+`read_form` reads either file back with these columns, without the examples.
+
+The workbook holds the form in its sheet Rates: the examples in grey, then 500 empty rows in
+yellow, with checks on the rates (0.5 to 50 % a year), the codes and the coordinates. Its sheet Read
+me says what to fill (real, pre-tax rates in % a year, their year, one rate for the whole plant
+where there is no split, the place each rate applies to) and how gaps are filled. Its sheet
+Technologies says what each group covers in the plant, the lifetimes of its components in the
+model and its share of the plants' cost (`technology_table`): on land, solar PV 31 %, hydrogen
+29 %, ammonia 21 %, onshore wind 16 % and the battery 3 %; at sea, offshore wind 58 %. Its sheet
+Countries lists, for reference, the 217 countries and territories whose rate a run uses: the 214
+that hold land cells and 3 whose zones hold only sea cells (`country_table`). They are ordered by
+the potential of each country's land plants among the lowest-cost 2,000 Mt/yr of `site` (water and
+construction costs that vary by location, at a uniform 5 %): 26 countries hold that supply, Chile,
+Egypt, Saudi Arabia, Peru and Namibia the most. The sheet gives that potential
+(`site_lowest_cost_supply_mt`), `land_cells` (of the 16,885), `sea_cells` (of the 40,197, in the
+zones whose sovereign is the country; the other 24,254 are in international waters),
+`ameli_region`, Ameli et al.'s rates in % (`ameli_reduced_pct`, `ameli_lowcarbon_pct`) and
+`sovereign_iso3`.
 
 A filled form becomes two finance tables: one by country for the land plants, and one by cell for
 the sea plants, through `sea_finance_table` of `model/sea_cells.py`, which needs to take a rate per
 technology for this. The model's penalty components (`penalty_link`, `accumulated_penalty`) take
-`all_pct`. The water pipelines keep the 5 % of `site_costs.water_pipeline.discount_rate` in
+`all_pct`. Rates for regions or sites also need the regions' boundaries (Natural Earth's states
+and provinces, or the estimator's own) and a rule for the cells near a site, to agree with the
+estimator. The water pipelines keep the 5 % of `site_costs.water_pipeline.discount_rate` in
 `parameters.yaml`.
 
 ## `site_costs/`: location factors

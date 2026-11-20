@@ -1,4 +1,4 @@
-"""The form for a finance table by country and technology (model/finance_template.py)."""
+"""The form for rates of the cost of capital by place and technology (model/finance_template.py)."""
 import pandas as pd
 import pytest
 
@@ -23,19 +23,86 @@ def test_the_groups_cover_every_technology_with_a_capital_cost():
     assert not grouped & set(form.PENALTY_COMPONENTS)
 
 
-def test_the_form_lists_the_countries_with_cells_the_largest_lowest_cost_supply_first():
+def test_the_countries_with_cells_come_the_largest_lowest_cost_supply_first():
     land = pd.Series(["AUS", "AUS", "CHL", "GRL", "GRL", "GRL"])
     sea = pd.Series(["AUS", "DNK", "DNK", None])  # the last cell is in international waters
     supply = pd.Series({"CHL": 120.0, "AUS": 40.0})
-    table = form.build_form(land, sea, supply, REFERENCE)
+    table = form.country_table(land, sea, supply, REFERENCE)
     # Monaco has no cell; Denmark only sea cells; Greenland land cells but no lowest-cost supply
     assert table["iso3"].tolist() == ["CHL", "AUS", "GRL", "DNK"]
     assert table.set_index("iso3").loc[["AUS", "DNK", "GRL"], ["land_cells", "sea_cells"]].to_numpy().tolist() == [
         [2, 1], [0, 2], [3, 0]]
-    assert list(table.columns) == [*form.REFERENCE_COLUMNS, *form.FILL_COLUMNS]
-    assert (table[list(form.FILL_COLUMNS)] == "").all().all()
+    assert list(table.columns) == list(form.COUNTRY_COLUMNS)
 
 
-def test_a_cell_in_a_country_without_a_rate_stops_the_form():
+def test_a_cell_in_a_country_without_a_rate_stops_the_table():
     with pytest.raises(ValueError, match="FRO"):
-        form.build_form(pd.Series(["AUS", "FRO"]), pd.Series([], dtype=object), pd.Series(dtype=float), REFERENCE)
+        form.country_table(pd.Series(["AUS", "FRO"]), pd.Series([], dtype=object), pd.Series(dtype=float), REFERENCE)
+
+
+def test_the_examples_show_a_country_a_region_and_a_site():
+    examples = form.example_form()
+    assert list(examples.columns) == list(form.FORM_COLUMNS)
+    assert (examples["source"] == form.EXAMPLE_SOURCE).all()
+    places = examples[["region", "latitude", "longitude"]].notna().to_numpy().tolist()
+    assert places == [[False, False, False], [True, False, False], [False, True, True]]
+
+
+def _plants(**costs):
+    """Plants with the cost columns of a surface: each group's cost per tonne and the plant cost."""
+    frame = pd.DataFrame({column: [0.0, 0.0] for columns in form.SHARE_COLUMNS.values() for column in columns})
+    for column, values in costs.items():
+        frame[column] = values
+    frame["lcoa_plant_eur_per_t"] = frame[sorted(set(frame.columns))].sum(axis=1)
+    return frame
+
+
+def test_the_technologies_give_each_rate_its_share_of_the_plant_cost_and_its_lifetimes():
+    land = _plants(lcoa_tech_solar_eur_per_t=[60.0, 0.0], lcoa_tech_wind_eur_per_t=[0.0, 40.0],
+                   lcoa_tech_electrolyser_eur_per_t=[40.0, 60.0])
+    sea = _plants(lcoa_tech_wind_eur_per_t=[50.0, 50.0], lcoa_tech_ammonia_synthesis_eur_per_t=[50.0, 50.0])
+    techs = technology.load_tech_inputs(DEFAULT_TECH_YAML)
+    table = form.technology_table(land, land.iloc[:1], sea, techs).set_index("column")
+    assert list(table.index) == list(form.RATE_COLUMNS)
+    assert table.loc["solar_pct", "land_share_pct"] == 30.0 and table.loc["solar_pct", "lowest_cost_share_pct"] == 60.0
+    # onshore wind is the land plants' wind and offshore wind the sea plants'
+    assert table.loc["onshore_wind_pct", ["land_share_pct", "sea_share_pct"]].tolist() == [20.0, 0.0]
+    assert table.loc["offshore_wind_pct", ["land_share_pct", "sea_share_pct"]].tolist() == [0.0, 50.0]
+    assert table.loc[form.ALL_COLUMN, ["land_share_pct", "sea_share_pct"]].tolist() == [100.0, 100.0]
+    lifetimes = {int(techs[tech]["lifetime_years"]) for tech in form.TECHNOLOGY_GROUPS["hydrogen_pct"]}
+    assert table.loc["hydrogen_pct", "lifetime_years"] == f"{min(lifetimes)} to {max(lifetimes)}"
+
+
+def test_the_workbook_puts_the_place_and_the_rates_first_and_reads_back_what_is_typed_in(tmp_path):
+    from openpyxl import load_workbook
+
+    countries = form.country_table(pd.Series(["AUS", "CHL", "GRL"]), pd.Series(["DNK"]), pd.Series({"CHL": 120.0}), REFERENCE)
+    plants = _plants(lcoa_tech_solar_eur_per_t=[60.0, 30.0], lcoa_tech_wind_eur_per_t=[40.0, 70.0])
+    technologies = form.technology_table(plants, plants, plants, technology.load_tech_inputs(DEFAULT_TECH_YAML))
+    path = tmp_path / "form.xlsx"
+    form.write_workbook(countries, technologies, path, plants={"land": 3, "sea": 1, "land_plants": 2, "lowest_plants": 2, "sea_plants": 2})
+    book = load_workbook(path)
+    assert book.sheetnames == ["Read me", "Technologies", "Rates", "Countries"]
+    rates = book["Rates"]
+    assert [cell.value for cell in rates[1]] == [form.HEADINGS[column] for column in form.FORM_COLUMNS]
+    # the examples in grey, then the rows to fill in yellow, with the rates checked down to the last
+    assert [rates[f"A{row}"].value for row in (2, 3, 4)] == ["AUS", "AUS", "CHL"] and rates["C3"].value == "Western Australia"
+    assert rates["A2"].fill.start_color.rgb.endswith("F2F2F2") and rates["A5"].fill.start_color.rgb.endswith("FFF2CC")
+    last = 1 + len(form.EXAMPLES) + form.EMPTY_ROWS
+    assert rates.max_row == last
+    assert f"F2:L{last}" in [str(ranges) for check in rates.data_validations.dataValidation for ranges in check.sqref.ranges]
+    assert book["Technologies"]["A2"].value == "F"  # the column of solar PV in Rates
+    assert [row[0].value for row in book["Countries"].iter_rows(min_row=2)] == countries["iso3"].tolist()
+    # neither the examples nor the empty rows come back; a row typed in does, from either file
+    assert form.read_form(path).empty
+    typed = {"iso3": "AUS", "country": "Australia", "region": "Queensland", "solar_pct": 5.0, "all_pct": 6.0,
+             "rate_year": "2024", "source": "Projects"}
+    for column, value in typed.items():
+        rates.cell(row=5, column=form.FORM_COLUMNS.index(column) + 1, value=value)
+    book.save(path)
+    back = form.read_form(path)
+    assert list(back.columns) == list(form.FORM_COLUMNS)
+    assert back[list(typed)].to_dict(orient="records") == [typed]
+    assert back[["battery_pct", "latitude"]].isna().all().all()
+    pd.concat([form.example_form(), back]).to_csv(tmp_path / "form.csv", index=False)
+    pd.testing.assert_frame_equal(form.read_form(tmp_path / "form.csv"), back, check_dtype=False)
