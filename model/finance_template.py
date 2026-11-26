@@ -400,16 +400,25 @@ def write_workbook(countries: pd.DataFrame, technologies: pd.DataFrame, path: Pa
 
 
 def read_form(path: Path) -> pd.DataFrame:
-    """A filled form, from the workbook (sheet Rates) or a CSV with its columns, with the columns
-    FORM_COLUMNS first, without the examples and the empty rows; the rates (% a year), the land rents
-    and the coordinates as numbers, and blank cells as NaN."""
+    """A filled form, from the workbook (sheet Rates) or a CSV with its columns or the workbook's
+    headings, with the columns FORM_COLUMNS first, without the examples and the empty rows; the rates
+    (% a year), the land rents and the coordinates as numbers, and blank cells as NaN. Source and
+    Notes may be missing (blank), and columns without a heading, such as a saved index, are dropped."""
     path = Path(path)
+    names = {heading: column for column, heading in HEADINGS.items()}
+    text = {"iso3": str, "rate_year": str}
     if path.suffix == ".xlsx":
-        names = {heading: column for column, heading in HEADINGS.items()}
-        form = pd.read_excel(path, sheet_name="Rates", dtype={HEADINGS["iso3"]: str, HEADINGS["rate_year"]: str})
-        form = form.rename(columns=names)
+        form = pd.read_excel(path, sheet_name="Rates", dtype={HEADINGS[column]: kind for column, kind in text.items()})
     else:
-        form = pd.read_csv(path, keep_default_na=False, na_values=[""], dtype={"iso3": str, "rate_year": str})
+        headings = set(pd.read_csv(path, nrows=0).columns)
+        form = pd.read_csv(path, keep_default_na=False, na_values=[""],
+                           dtype={(HEADINGS[column] if HEADINGS[column] in headings else column): kind
+                                  for column, kind in text.items()})
+    form = form.rename(columns=names)
+    form = form.drop(columns=[column for column in form.columns if str(column).startswith("Unnamed:")])
+    for column in ("source", "notes"):
+        if column not in form.columns:
+            form[column] = pd.NA
     missing = sorted(set(FORM_COLUMNS) - set(form.columns))
     if missing:
         raise ValueError(f"{path} lacks the form's columns {missing}")

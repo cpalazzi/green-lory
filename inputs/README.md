@@ -95,7 +95,8 @@ columns:
 - `rate_year` (the year of the rates and the rent), `source` and `notes`.
 
 Three example rows, whose `source` is `Example`, show a whole country, a region and a site;
-`read_form` reads the workbook back, or a CSV with these columns, without the examples.
+`read_form` reads the workbook back, or a CSV with these columns or the workbook's headings, without
+the examples; Source and Notes may be missing, as in the draft of 26 November 2026.
 
 The workbook holds the form in its sheet Rates: the examples in grey, then 500 empty rows, with
 checks on the rates (0.5 to 50 % a year), the rents, the codes and the coordinates.

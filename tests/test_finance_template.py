@@ -107,3 +107,17 @@ def test_the_workbook_puts_the_place_and_the_rates_first_and_reads_back_what_is_
     assert back[["battery_pct", "latitude"]].isna().all().all()
     pd.concat([form.example_form(), back]).to_csv(tmp_path / "form.csv", index=False)
     pd.testing.assert_frame_equal(form.read_form(tmp_path / "form.csv"), back, check_dtype=False)
+
+
+def test_a_csv_with_the_workbooks_headings_and_no_source_or_notes_reads_back(tmp_path):
+    # as an estimator may send it: the headings of the sheet Rates, a saved index, no Source or Notes,
+    # and columns of their own after the form's
+    row = {"iso3": "NGA", "country": "Nigeria", "solar_pct": 13.74, "hydrogen_pct": 15.43, form.LAND_COLUMN: 62100.0,
+           form.LAND_UNIT_COLUMN: "USD2025 per sqkm per year", "rate_year": "2026"}
+    sent = pd.DataFrame([{**{form.HEADINGS[column]: row.get(column) for column in form.FORM_COLUMNS
+                             if column not in ("source", "notes")}, "Risk free rate": 4.0}])
+    sent.to_csv(tmp_path / "sent.csv")  # with the index, whose column has no heading
+    back = form.read_form(tmp_path / "sent.csv")
+    assert list(back.columns) == [*form.FORM_COLUMNS, "Risk free rate"]
+    assert back[list(row)].to_dict(orient="records") == [row]
+    assert back[["source", "notes", "battery_pct"]].isna().all().all()
