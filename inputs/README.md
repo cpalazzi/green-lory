@@ -117,6 +117,17 @@ zones whose sovereign is the country; the other 24,254 are in international wate
 `ameli_region`, Ameli et al.'s rates in % (`ameli_reduced_pct`, `ameli_lowcarbon_pct`) and
 `sovereign_iso3`.
 
+Rates may come on any basis, named in Notes or by their source. Nominal rates become real with
+`real_rates` (Fisher equation), at the expected inflation of their currency
+(`currency.expected_inflation` in `parameters.yaml`: for US dollars the mean 10-year breakeven
+inflation rate of 2025, 2.33 %). Rates after tax stay after tax, since the model leaves out taxes,
+as IRENA's levelised costs use real after-tax rates (IRENA 2024, Renewable power generation costs in
+2023). Luke Hatton's draft of 26 November 2026 is nominal, in US dollars and after tax: CCG's
+FinCoRE tool builds it on the 10-year US Treasury yield and applies the tax shield to debt, as in
+IRENA's cost-of-financing survey (IRENA 2023, equation 1). Ameli et al.'s rates, also after tax by
+their equation 1, are used as published, since their paper does not say whether they are nominal
+or real.
+
 A filled form becomes two finance tables: one by country for the land plants, and one by cell for
 the sea plants, through `sea_finance_table` of `model/sea_cells.py`, which needs to take a rate per
 technology for this. The model's penalty components (`penalty_link`, `accumulated_penalty`) take

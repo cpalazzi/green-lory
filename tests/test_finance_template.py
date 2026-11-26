@@ -109,6 +109,17 @@ def test_the_workbook_puts_the_place_and_the_rates_first_and_reads_back_what_is_
     pd.testing.assert_frame_equal(form.read_form(tmp_path / "form.csv"), back, check_dtype=False)
 
 
+def test_nominal_rates_become_real_at_the_expected_inflation_of_their_currency():
+    nominal = pd.DataFrame([{column: None for column in form.FORM_COLUMNS}])
+    nominal.loc[0, ["iso3", "solar_pct", "hydrogen_pct"]] = ["NGA", 13.74, 15.43]
+    real = form.real_rates(nominal, "USD")
+    inflation = form.EXPECTED_INFLATION["USD"]
+    assert real.loc[0, "solar_pct"] == pytest.approx(100.0 * (1.1374 / (1.0 + inflation) - 1.0))
+    assert real.loc[0, "hydrogen_pct"] < 15.43 and pd.isna(real.loc[0, "battery_pct"]) and real.loc[0, "iso3"] == "NGA"
+    with pytest.raises(ValueError, match="AUD"):
+        form.real_rates(nominal, "AUD")
+
+
 def test_a_csv_with_the_workbooks_headings_and_no_source_or_notes_reads_back(tmp_path):
     # as an estimator may send it: the headings of the sheet Rates, a saved index, no Source or Notes,
     # and columns of their own after the form's

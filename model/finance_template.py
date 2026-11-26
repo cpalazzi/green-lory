@@ -44,6 +44,7 @@ import pandas as pd
 from . import results, technology
 from .config import DEFAULT_TECH_YAML, FINANCE_DIR, repo_path
 from .countries import CELL_COUNTRIES_CSV, FINANCE_TABLES, _sha256, cell_countries
+from .parameters import parameter
 
 FORM_XLSX = FINANCE_DIR / "wacc_by_country_and_technology_form.xlsx"
 PROVENANCE_JSON = FORM_XLSX.with_name(FORM_XLSX.stem + "_provenance.json")
@@ -65,6 +66,9 @@ TECHNOLOGY_GROUPS = {
 }
 # Components that price what the plant must not do rather than equipment: they take all_pct
 PENALTY_COMPONENTS = ("penalty_link", "accumulated_penalty")
+# Expected inflation by currency, for turning nominal rates into real ones (real_rates;
+# inputs/parameters.yaml, currency.expected_inflation)
+EXPECTED_INFLATION = {str(code).upper(): float(rate) for code, rate in parameter("currency.expected_inflation").items()}
 ALL_COLUMN = "all_pct"
 RATE_COLUMNS = (*TECHNOLOGY_GROUPS, ALL_COLUMN)
 # Where a row's rates apply: a country (iso3 and country), a region within it (region: its name or
@@ -428,6 +432,22 @@ def read_form(path: Path) -> pd.DataFrame:
     numbers = [*RATE_COLUMNS, LAND_COLUMN, "latitude", "longitude"]
     form[numbers] = form[numbers].apply(pd.to_numeric, errors="raise")
     return form
+
+
+def real_rates(form: pd.DataFrame, currency: str = "USD") -> pd.DataFrame:
+    """The form with its rates (RATE_COLUMNS, % a year) turned from nominal into real with the Fisher
+    equation, (1 + nominal) / (1 + inflation) - 1, at the expected inflation of the rates' currency
+    (EXPECTED_INFLATION), for nominal rates such as those of CCG's FinCoRE tool, which builds them on
+    the 10-year US Treasury yield. Rates after tax stay after tax: the model leaves out taxes, as
+    IRENA's levelised costs do with their real after-tax rates. Blank rates stay blank."""
+    code = currency.strip().upper()
+    if code not in EXPECTED_INFLATION:
+        raise ValueError(f"no expected inflation for {currency!r}: add it to currency.expected_inflation "
+                         "in inputs/parameters.yaml")
+    columns = list(RATE_COLUMNS)
+    real = form.copy()
+    real[columns] = 100.0 * ((1.0 + form[columns].astype(float) / 100.0) / (1.0 + EXPECTED_INFLATION[code]) - 1.0)
+    return real
 
 
 def main(argv: list[str] | None = None) -> int:

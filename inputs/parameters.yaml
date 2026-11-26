@@ -304,6 +304,12 @@ currency:
     2023: 0.054
     2024: 0.024
     2025: 0.021
+  # Expected inflation by currency, for turning nominal costs of capital into real ones with the
+  # Fisher equation (model.finance_template.real_rates). USD: the 10-year breakeven inflation rate,
+  # mean of 2025 (FRED, series T10YIE), for rates built on the 10-year US Treasury yield, as those of
+  # CCG's FinCoRE tool are (decided 26 November 2026)
+  expected_inflation:
+    USD: 0.0233
 
 # Physical constants with a source
 physical:
