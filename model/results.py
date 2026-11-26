@@ -1060,11 +1060,12 @@ def supply_shares(frames: Mapping[str, pd.DataFrame], mt_per_year: float, *, by:
 
 
 def plot_supply_curves(frames: Mapping[str, pd.DataFrame], *, title: str, xmax: float = 10_000.0,
-                       marks: Sequence[float] = (500.0, 2000.0), names: Mapping[str, str] | None = None,
-                       minimum_mt_per_year: float = REFERENCE_OUTPUT_MT_PER_YEAR):
-    """Supply curves (supply_curve) of up to four surfaces, up to xmax Mt/yr, one colour each
-    (SERIES, in the order given) labelled at its right end by its key, and dashed lines at the
-    volumes in marks. names: the key's entry for each surface (its key by default)."""
+                       ymax: float | None = None, marks: Sequence[float] = (500.0, 2000.0),
+                       names: Mapping[str, str] | None = None, minimum_mt_per_year: float = REFERENCE_OUTPUT_MT_PER_YEAR):
+    """Supply curves (supply_curve) of up to four surfaces, up to xmax Mt/yr and, if ymax is given,
+    up to that cost (EUR/t), one colour each (SERIES, in the order given) labelled by its key at its
+    right end or where it leaves the top of the chart, and dashed lines at the volumes in marks.
+    names: the key's entry for each surface (its key by default)."""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     from matplotlib.ticker import FuncFormatter
@@ -1081,17 +1082,24 @@ def plot_supply_curves(frames: Mapping[str, pd.DataFrame], *, title: str, xmax: 
         ax.step(supply, cost, where="pre", color=colour, linewidth=2, label=(names or {}).get(name, name), zorder=3)
         end = min(int(np.searchsorted(supply, xmax)), len(cost) - 1)
         shown.append(cost[: end + 1])
-        ends[name] = float(cost[end])
+        above = np.flatnonzero(cost[: end + 1] > ymax) if ymax is not None else []
+        # where the key goes: the right end, or the volume at which the curve rises above ymax
+        ends[name] = (float(supply[max(above[0] - 1, 0)]), ymax) if len(above) else (xmax, float(cost[end]))
     for mark in marks:
         ax.axvline(mark, color=MUTED, linewidth=0.8, linestyle="--", zorder=2)
     low = min(float(values.min()) for values in shown)
-    high = max(float(values.max()) for values in shown)
+    high = ymax if ymax is not None else max(float(values.max()) for values in shown)
     pad = 0.05 * (high - low)
+    step = 10.0 if high - low < 100 else 50.0  # the axis ends, rounded to 10 EUR/t over a narrow range of costs
     ax.set_xlim(0, xmax)
-    ax.set_ylim(np.floor((low - pad) / 50) * 50, np.ceil((high + pad) / 50) * 50)
+    ax.set_ylim(np.floor((low - pad) / step) * step, ymax if ymax is not None else np.ceil((high + pad) / step) * step)
     gap = 0.05 * (ax.get_ylim()[1] - ax.get_ylim()[0])  # direct labels at the right edge, nudged apart
     placed: list[float] = []
-    for name, y in sorted(ends.items(), key=lambda item: item[1]):
+    for name, (x, y) in sorted(ends.items(), key=lambda item: item[1][1]):
+        if x < xmax:  # above the top of the chart, where the curve leaves it
+            ax.annotate(name, (x, y), xytext=(0, 3), textcoords="offset points", color=INK, fontsize=9,
+                        ha="center", va="bottom", annotation_clip=False)
+            continue
         y = max(y, placed[-1] + gap) if placed else y
         placed.append(y)
         ax.annotate(name, (xmax, y), xytext=(6, 0), textcoords="offset points", color=INK, fontsize=9,
@@ -1100,7 +1108,7 @@ def plot_supply_curves(frames: Mapping[str, pd.DataFrame], *, title: str, xmax: 
     if marks:
         handles.append(Line2D([], [], color=MUTED, linewidth=0.8, linestyle="--",
                               label="Production of " + " and ".join(f"{mark:,g}" for mark in marks) + " Mt/yr"))
-    ax.legend(handles=handles, loc="upper left", frameon=False, fontsize=9)
+    ax.legend(handles=handles, loc="best", frameon=False, fontsize=9)  # where no curve runs
     ax.xaxis.set_major_formatter(FuncFormatter(lambda value, _: f"{value:,.0f}"))
     ax.set_xlabel("Cumulative production potential (Mt/yr)", color=INK)
     ax.set_ylabel("Levelised cost of ammonia (EUR/t)", color=INK)
