@@ -13,8 +13,8 @@ For each onshore cell of a land table, site_cost_table() gives
 - slope_multiplier, on the build part of PV and wind only: the mean factor of the slope classes
   of the land the plant's share takes, flattest first (SLOPE_CLASS_FACTORS);
 - depth_multiplier and labour_multiplier, both 1 (inputs/parameters.yaml): the table covers
-  onshore cells, and there is no wage level by country (finance differences are the finance
-  table's job);
+  onshore cells, and the build costs keep the Danish Energy Agency's Danish wages in every
+  country, the baseline by choice (the reason is in inputs/parameters.yaml);
 - the water price (USD/m3, the site-cost currency of the technology YAML): the source price
   plus a pipeline from the nearest water source (water_pipeline_cost).
 
