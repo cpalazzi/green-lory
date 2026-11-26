@@ -68,3 +68,6 @@ references/
 
 # Lock files that Excel and Word keep beside an open file (after the exceptions above, which they match)
 ~$*
+
+# Personal development notes, kept local
+DEVELOPMENT_NOTES.md
