@@ -1,4 +1,0 @@
-iso3,country,region,latitude,longitude,solar_pct,onshore_wind_pct,offshore_wind_pct,battery_pct,hydrogen_pct,ammonia_pct,all_pct,rate_year,source,notes
-AUS,Australia,,,,5.5,6.0,7.5,6.5,8.0,7.0,6.5,2024,Example,A whole country: Region and the coordinates left blank
-AUS,Australia,Western Australia,,,5.0,5.5,,,,,6.0,2024,Example,"A region within the country: its name, or its ISO 3166-2 code (AU-WA)"
-CHL,Chile,,-23.65,-70.4,6.0,,,,,,7.0,2024,Example,"A site, such as a project: its latitude and longitude in decimal degrees, negative south of the equator and west of Greenwich"

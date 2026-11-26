@@ -85,9 +85,9 @@ def test_the_workbook_puts_the_place_and_the_rates_first_and_reads_back_what_is_
     assert book.sheetnames == ["Read me", "Technologies", "Rates", "Countries"]
     rates = book["Rates"]
     assert [cell.value for cell in rates[1]] == [form.HEADINGS[column] for column in form.FORM_COLUMNS]
-    # the examples in grey, then the rows to fill in yellow, with the rates checked down to the last
+    # the examples in grey, then empty rows, with the rates checked down to the last
     assert [rates[f"A{row}"].value for row in (2, 3, 4)] == ["AUS", "AUS", "CHL"] and rates["C3"].value == "Western Australia"
-    assert rates["A2"].fill.start_color.rgb.endswith("F2F2F2") and rates["A5"].fill.start_color.rgb.endswith("FFF2CC")
+    assert rates["A2"].fill.start_color.rgb.endswith("F2F2F2") and rates["A5"].fill.fill_type is None
     last = 1 + len(form.EXAMPLES) + form.EMPTY_ROWS
     assert rates.max_row == last
     assert f"F2:L{last}" in [str(ranges) for check in rates.data_validations.dataValidation for ranges in check.sqref.ranges]
@@ -96,7 +96,8 @@ def test_the_workbook_puts_the_place_and_the_rates_first_and_reads_back_what_is_
     # neither the examples nor the empty rows come back; a row typed in does, from either file
     assert form.read_form(path).empty
     typed = {"iso3": "AUS", "country": "Australia", "region": "Queensland", "solar_pct": 5.0, "all_pct": 6.0,
-             "rate_year": "2024", "source": "Projects"}
+             form.LAND_COLUMN: 30.0, form.LAND_UNIT_COLUMN: "AUD2024 per hectare a year", "rate_year": "2024",
+             "source": "Projects"}
     for column, value in typed.items():
         rates.cell(row=5, column=form.FORM_COLUMNS.index(column) + 1, value=value)
     book.save(path)

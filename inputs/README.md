@@ -74,9 +74,9 @@ into its release after checking the hash.
 | `amelired_interest_inputs_2050.csv` (by cell, gitignored) | Ameli reduced rates for 52,704 cells and 15 technologies, built in June 2026 for the replication of the legacy model (25 MB). Tracked until 9 October 2026: `git show 79b72f2:inputs/amelired_interest_inputs_2050.csv` recovers it | the reconciling run; the supply pilot |
 | `amelired_interest_inputs_2050_center.csv` (by cell, gitignored) | The table above extended to the 54,360 cells of the September centred land table, each missing cell taking the rates of the nearest covered cell (23 MB) | the Ameli key run of September |
 | `amelired_interest_fill_2050_center.csv` (gitignored) | The 1,656 cells that fill added, with the cell each copies and the distance | review |
-| `wacc_by_country_and_technology_form.csv`, `wacc_by_country_and_technology_form.xlsx` | The form for rates by place (a country, a region within it or a site) and group of technologies, to be filled by the people who estimate them: the form's columns with three example rows, and a workbook to send that adds what to fill, the technologies and the countries (below; `python -m model.finance_template`, 19 November 2026; `*_provenance.json`) | for Luke, for the finance case of the green-serval paper |
+| `wacc_by_country_and_technology_form.xlsx` | The form for rates by place (a country, a region within it or a site) and group of technologies, and land rents by place, to be filled by the people who estimate them: a workbook with what to fill, the technologies, the form itself with three example rows, and the countries (below; `python -m model.finance_template`, 20 November 2026; `*_provenance.json`) | for Luke, for the finance case of the green-serval paper |
 
-**The form for rates by place and technology.** One row for each place that has rates, with the
+**The form for rates by place and technology.** One row for each place that has values, with the
 columns:
 
 - the place: `iso3` and `country` (Natural Earth's 1:10m map), and for a rate that covers part
@@ -89,15 +89,20 @@ columns:
   `hydrogen_from_storage`, `hydrogen_fuel_cell`) and `ammonia_pct` (`ammonia_synthesis`,
   `ammonia`); `all_pct`, one rate for the whole plant, which also stands for every group left
   blank;
-- `rate_year`, `source` and `notes`.
+- `land_rent` and `land_rent_unit`, the annual rent of land for a solar or wind farm and its
+  unit: a currency with its price year, paid per area or per MW (for example `EUR2024 per hectare
+  a year`; euros per hectare a year in money of the row's year where the unit is blank);
+- `rate_year` (the year of the rates and the rent), `source` and `notes`.
 
 Three example rows, whose `source` is `Example`, show a whole country, a region and a site;
-`read_form` reads either file back with these columns, without the examples.
+`read_form` reads the workbook back, or a CSV with these columns, without the examples.
 
-The workbook holds the form in its sheet Rates: the examples in grey, then 500 empty rows in
-yellow, with checks on the rates (0.5 to 50 % a year), the codes and the coordinates. Its sheet Read
-me says what to fill (real, pre-tax rates in % a year, their year, one rate for the whole plant
-where there is no split, the place each rate applies to) and how gaps are filled. Its sheet
+The workbook holds the form in its sheet Rates: the examples in grey, then 500 empty rows, with
+checks on the rates (0.5 to 50 % a year), the rents, the codes and the coordinates.
+Its sheet Read me describes the form (rates in % a year on any basis named in Notes, their year,
+one rate for the whole plant where there is no split, the place each row applies to, the land
+rent, its unit, how it is converted to 2020 euros and what it adds per tonne) and how gaps are
+filled. Its sheet
 Technologies says what each group covers in the plant, the lifetimes of its components in the
 model and its share of the plants' cost (`technology_table`): on land, solar PV 31 %, hydrogen
 29 %, ammonia 21 %, onshore wind 16 % and the battery 3 %; at sea, offshore wind 58 %. Its sheet
@@ -114,9 +119,17 @@ zones whose sovereign is the country; the other 24,254 are in international wate
 A filled form becomes two finance tables: one by country for the land plants, and one by cell for
 the sea plants, through `sea_finance_table` of `model/sea_cells.py`, which needs to take a rate per
 technology for this. The model's penalty components (`penalty_link`, `accumulated_penalty`) take
-`all_pct`. Rates for regions or sites also need the regions' boundaries (Natural Earth's states
-and provinces, or the estimator's own) and a rule for the cells near a site, to agree with the
-estimator. The water pipelines keep the 5 % of `site_costs.water_pipeline.discount_rate` in
+`all_pct`. The land rent becomes the site-cost table's `land_cost_usd_per_km2_year` (0 in every
+table so far, `model/site_costs.py`): in 2020 euros by the currency rule (`currency` in
+`parameters.yaml`, `model.parameters.eur2020_per`, which then needs the exchange rates and
+inflation of the rent's currencies and price years), per km² (100 hectares, 247.1 acres, or the
+land per MW of the model's wind or solar farms), then in the table's 2020 dollars, which the model
+turns back into euros at 0.875506 EUR/USD as it does the water price. The model charges it after
+the solve, as it charges water, on the land that the plant's wind and PV take up (`land_used_km2`:
+a median 102 km² for the 1 Mt/yr plants of `site`, nearly all of it PV), so a rent of 100 EUR per
+hectare a year adds about 1 EUR/t; the design does not see it. Values for regions or sites also
+need the regions' boundaries (Natural Earth's states and provinces, or the estimator's own) and a
+rule for the cells near a site, to agree with the estimator. The water pipelines keep the 5 % of `site_costs.water_pipeline.discount_rate` in
 `parameters.yaml`.
 
 ## `site_costs/`: location factors

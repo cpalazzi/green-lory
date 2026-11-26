@@ -1,17 +1,17 @@
-"""The form for rates of the cost of capital by place and technology, for whoever estimates them.
+"""The form for rates of the cost of capital by place and technology, and land rents by place.
 
 The plant model takes an interest rate for each technology in each country (a finance table by
 country, inputs/README.md); Ameli et al.'s (2021) series give one rate per region for every
 technology. This form asks for rates by group of technologies (TECHNOLOGY_GROUPS) at the level of
 the estimator's data: a country, a region within a country, or a site (LOCATION_COLUMNS). Each row
-gives a place, a rate in % a year for each group and one for the whole plant, and the rates' year,
-source and notes (FORM_COLUMNS); three example rows (EXAMPLES) show one place of each kind.
+gives a place, a rate in % a year for each group and one for the whole plant, the annual rent of land
+for a solar or wind farm with its unit (LAND_COLUMN, LAND_UNIT_COLUMN), and the year, source and
+notes of these values (FORM_COLUMNS); three example rows (EXAMPLES) show one place of each kind.
 
     python -m model.finance_template
 
-writes inputs/finance/wacc_by_country_and_technology_form.csv (the columns and the examples), with a
-provenance file beside it, and the form as a workbook to send (FORM_XLSX): a sheet that says what to
-fill, a sheet of the technologies (what each group covers in the plant, its lifetime in the model
+writes the form to send, the workbook inputs/finance/wacc_by_country_and_technology_form.xlsx
+(FORM_XLSX), with a provenance file beside it (PROVENANCE_JSON): a sheet that says what to fill, a sheet of the technologies (what each group covers in the plant, its lifetime in the model
 and its share of the plants' cost; technology_table), the sheet of rates, and a sheet of the
 countries whose rates the runs use (country_table). A land cell takes the rate of its country or
 territory (inputs/cells/cell_countries.csv), and a sea plant that of the sovereign country of the
@@ -20,15 +20,22 @@ of the table). The countries come in the order of their potential among the lowe
 2,000 Mt/yr of `site` (SITE_RUN), so that the rates that matter most come first, with their land
 and sea cells and their region and rates in Ameli et al.'s two series (REFERENCE_COLUMNS).
 
-read_form reads a filled form back from either file, without the examples. A filled form becomes a
+read_form reads a filled form back from the workbook, or from a CSV with its columns (FORM_COLUMNS),
+without the examples. A filled form becomes a
 finance table by country for the land plants (onshore wind as their `wind`) and one by cell for the
 sea plants (offshore wind as their `wind`; the sea plants have no PV), with all_pct for every
 technology whose group is left blank and for the model's penalty components (PENALTY_COMPONENTS).
-Rates for regions or sites also need the regions' boundaries and a rule for the cells near a site.
+The land rent, in any currency and unit (LAND_DEFAULT_UNIT where the unit is blank), becomes the
+site-cost table's land_cost_usd_per_km2_year: in 2020 euros by the model's currency rule
+(model.parameters.eur2020_per, which needs the rates of the rent's currency and price year), per
+km2, then in the table's 2020 dollars. The model charges it on the land that the plant's wind and
+PV take up (land_used_km2). Values for regions or sites also need the regions' boundaries and a
+rule for the cells near a site.
 """
 from __future__ import annotations
 
 import argparse
+import json
 from collections.abc import Mapping
 from pathlib import Path
 
@@ -36,10 +43,10 @@ import pandas as pd
 
 from . import results, technology
 from .config import DEFAULT_TECH_YAML, FINANCE_DIR, repo_path
-from .countries import CELL_COUNTRIES_CSV, FINANCE_TABLES, _sha256, _write, cell_countries
+from .countries import CELL_COUNTRIES_CSV, FINANCE_TABLES, _sha256, cell_countries
 
-FORM_CSV = FINANCE_DIR / "wacc_by_country_and_technology_form.csv"
-FORM_XLSX = FORM_CSV.with_suffix(".xlsx")
+FORM_XLSX = FINANCE_DIR / "wacc_by_country_and_technology_form.xlsx"
+PROVENANCE_JSON = FORM_XLSX.with_name(FORM_XLSX.stem + "_provenance.json")
 # The runs that give the cells: the land plants of site (water and construction costs that vary by
 # location, at a uniform 5 %) and the sea plants outside protected areas (their zones)
 SITE_RUN = "gl_dea2050_wacc5_bspat_wspat_land100oct_fixed"
@@ -63,7 +70,12 @@ RATE_COLUMNS = (*TECHNOLOGY_GROUPS, ALL_COLUMN)
 # Where a row's rates apply: a country (iso3 and country), a region within it (region: its name or
 # its ISO 3166-2 code) or a site (latitude and longitude, in decimal degrees)
 LOCATION_COLUMNS = ("iso3", "country", "region", "latitude", "longitude")
-FORM_COLUMNS = (*LOCATION_COLUMNS, *RATE_COLUMNS, "rate_year", "source", "notes")
+# The annual rent of land for a solar or wind farm, and its unit: a currency with its price year, paid
+# per area or per MW (LAND_DEFAULT_UNIT, in money of the row's year, where the unit is blank)
+LAND_COLUMN = "land_rent"
+LAND_UNIT_COLUMN = "land_rent_unit"
+LAND_DEFAULT_UNIT = "EUR per hectare a year"
+FORM_COLUMNS = (*LOCATION_COLUMNS, *RATE_COLUMNS, LAND_COLUMN, LAND_UNIT_COLUMN, "rate_year", "source", "notes")
 REFERENCE_COLUMNS = ("site_lowest_cost_supply_mt", "land_cells", "sea_cells", "ameli_region",
                      "ameli_reduced_pct", "ameli_lowcarbon_pct", "sovereign_iso3")
 COUNTRY_COLUMNS = ("iso3", "country", *REFERENCE_COLUMNS)
@@ -76,7 +88,7 @@ TECHNOLOGY_NAMES = {
     "hydrogen_pct": ("Hydrogen", "Alkaline electrolysers, hydrogen compressors, steel hydrogen tanks, and a fuel cell "
                                  "that can turn stored hydrogen back into electricity"),
     "ammonia_pct": ("Ammonia", "Haber-Bosch synthesis loop with its air separation unit, and a refrigerated ammonia tank"),
-    ALL_COLUMN: ("Whole plant", "One rate for every technology, where you have no split by technology; it also stands "
+    ALL_COLUMN: ("Whole plant", "One rate for every technology, for data without a split by technology; it also stands "
                                 "for any technology left blank"),
 }
 # The workbook's column headings
@@ -84,7 +96,8 @@ HEADINGS = {
     "iso3": "ISO3", "country": "Country or territory", "region": "Region within the country",
     "latitude": "Latitude (°)", "longitude": "Longitude (°)",
     **{column: f"{name} (% a year)" for column, (name, _) in TECHNOLOGY_NAMES.items()},
-    "rate_year": "Year of the rates", "source": "Source", "notes": "Notes",
+    LAND_COLUMN: "Land rent", LAND_UNIT_COLUMN: "Unit of the land rent", "rate_year": "Year", "source": "Source",
+    "notes": "Notes",
     "site_lowest_cost_supply_mt": "Potential among the lowest-cost 2,000 Mt/yr (Mt/yr)",
     "land_cells": "Land cells", "sea_cells": "Sea cells", "ameli_region": "World region in Ameli et al.",
     "ameli_reduced_pct": "Ameli et al., reduced (% a year)",
@@ -105,14 +118,15 @@ SHARE_COLUMNS = {
 EXAMPLE_SOURCE = "Example"
 EXAMPLES = (
     {"iso3": "AUS", "country": "Australia", "solar_pct": 5.5, "onshore_wind_pct": 6.0, "offshore_wind_pct": 7.5,
-     "battery_pct": 6.5, "hydrogen_pct": 8.0, "ammonia_pct": 7.0, ALL_COLUMN: 6.5, "rate_year": "2024",
-     "notes": "A whole country: Region and the coordinates left blank"},
+     "battery_pct": 6.5, "hydrogen_pct": 8.0, "ammonia_pct": 7.0, ALL_COLUMN: 6.5, LAND_COLUMN: 30.0,
+     LAND_UNIT_COLUMN: "EUR2024 per hectare a year", "rate_year": "2024", "notes": "A whole country: Region and the coordinates left blank"},
     {"iso3": "AUS", "country": "Australia", "region": "Western Australia", "solar_pct": 5.0, "onshore_wind_pct": 5.5,
-     ALL_COLUMN: 6.0, "rate_year": "2024",
+     ALL_COLUMN: 6.0, LAND_COLUMN: 20.0, LAND_UNIT_COLUMN: "AUD2024 per hectare a year", "rate_year": "2024",
      "notes": "A region within the country: its name, or its ISO 3166-2 code (AU-WA)"},
     {"iso3": "CHL", "country": "Chile", "latitude": -23.65, "longitude": -70.40, "solar_pct": 6.0, ALL_COLUMN: 7.0,
-     "rate_year": "2024", "notes": "A site, such as a project: its latitude and longitude in decimal degrees, "
-                                   "negative south of the equator and west of Greenwich"},
+     LAND_COLUMN: 60.0, LAND_UNIT_COLUMN: "USD2023 per acre a year", "rate_year": "2024",
+     "notes": "A site, such as a project: its latitude and longitude in decimal degrees, negative south of the equator "
+              "and west of Greenwich"},
 )
 # The rows to fill in the workbook's sheet Rates, after the examples
 EMPTY_ROWS = 500
@@ -194,58 +208,67 @@ def _readme(countries: pd.DataFrame, plants: Mapping[str, int]) -> list[tuple[st
     """The paragraphs of the workbook's first sheet, as (style, text): title, heading or text."""
     first = int((countries["site_lowest_cost_supply_mt"] > 0).sum())
     return [
-        ("title", "Cost of capital for green ammonia plants, by place and technology"),
-        ("heading", "What this form is for"),
+        ("title", "Cost of capital and land rent for green ammonia plants, by place and technology"),
+        ("heading", "What the form is for"),
         ("text", "The green-lory model sizes an islanded green ammonia plant in every one-degree cell on land and at sea: "
                  "wind turbines, solar panels, a battery, electrolysers, hydrogen storage, and an ammonia synthesis loop "
-                 "with its tank. It annualises the capital cost of each technology at a cost of capital. We ask for that "
-                 "rate for each technology, by country or, where your data allow, by region within a country or by site."),
-        ("heading", "What to fill in"),
-        ("text", "In the sheet Rates, one row for each place you have rates for, with a real (inflation-free), pre-tax "
-                 "weighted average cost of capital (WACC), in % a year, for each technology. Type 6.5 for 6.5 %. Leave a "
-                 "cell blank where you have no estimate. The sheet Technologies says what each column covers in the "
-                 "plant, its lifetime in the model and its share of the plants' cost, so that you can see which rates "
-                 "matter most."),
-        ("text", "If you have one rate for a place and no split by technology, fill Whole plant only. Whole plant also "
-                 "stands for any technology you leave blank. In Source and Notes, say where the rates come from (for "
-                 "example a database or a set of financed projects) and anything we should know about them."),
-        ("heading", "Where each rate applies"),
-        ("text", "Give the place of each row at the level of your data: a whole country, by its three-letter ISO code and "
-                 "its name, with Region and the coordinates left blank; a region within a country, such as a state or "
-                 "province, by its name or its ISO 3166-2 code (for example AU-WA for Western Australia); or a site, such "
-                 "as a project, by its latitude and longitude in decimal degrees, negative south of the equator and west "
-                 "of Greenwich. Rows 2 to 4 of the sheet Rates show one of each: please replace or delete them. If your "
-                 "regions are not administrative ones, please send their boundaries (for example as a shapefile) and "
-                 "name each region in Region."),
-        ("heading", "The basis of the rates"),
-        ("text", "Real and pre-tax, because the model works in constant 2020 euros without taxes. If your rates are nominal "
-                 "or after tax, fill them as they are and say so in Notes. In Year of the rates, give the year they apply "
-                 "to: for example 2024 for projects financed now, or 2050 for a projection. If you have both, please send "
-                 "two copies of the form."),
-        ("heading", "Which countries matter most"),
+                 "with its tank. The capital cost of each technology is annualised at a cost of capital, and the land "
+                 "the plant takes up carries a rent. This form collects both, by country, or by region or site where "
+                 "the data are that detailed. Values for a few countries are useful too."),
+        ("heading", "The sheet Rates"),
+        ("text", "Each row holds the values for one place: a weighted average cost of capital (WACC) for each "
+                 "technology, in % a year (6.5 for 6.5 %), and the rent of land. Blank cells are fine. A single rate for "
+                 "a place, without a split by technology, goes under Whole plant, which also stands for any technology "
+                 "left blank. Source and Notes are for where the values come from, such as a database or a set of "
+                 "financed projects."),
+        ("text", "The sheet Technologies lists what each column covers in the plant, its lifetime in the model and its "
+                 "share of the plants' cost, and so which rates matter most."),
+        ("heading", "Places"),
+        ("text", "A row can be a whole country, by its three-letter ISO code and name, with Region and the coordinates "
+                 "blank; a region within a country, such as a state or province, by its name or ISO 3166-2 code (for "
+                 "example AU-WA for Western Australia); or a site, such as a project, by its latitude and longitude in "
+                 "decimal degrees, negative south of the equator and west of Greenwich. Rows 2 to 4 of the sheet Rates "
+                 "are examples of each, in grey, and can be overwritten. Regions that are not administrative ones need "
+                 "their boundaries, for example as a shapefile."),
+        ("heading", "Basis and year"),
+        ("text", "The model works in constant 2020 euros and leaves out taxes. Rates on any basis can be converted: a "
+                 "note on whether they are nominal or real, and before or after tax, is enough. Year is the year the "
+                 "rates and the land rent apply to, for example 2024 for projects financed now or 2050 for a "
+                 "projection; values for both years can go in two copies of the form."),
+        ("heading", "Land rent"),
+        ("text", "Land rent is the annual rent of land for a solar or wind farm. Its unit gives the currency, the price "
+                 "year and what the rent is paid for, for example EUR2024 per hectare a year, USD2023 per acre a year "
+                 "or USD2024 per MW of wind a year. A blank unit means euros per hectare a year in money of the row's "
+                 "Year, so a projection needs the price year in its unit. Purchase prices can go in instead, with a "
+                 "note saying so."),
+        ("text", "Every rent is converted to 2020 euros per km² a year: other currencies at the European Central Bank's "
+                 "average exchange rate of their price year, then to 2020 prices with the euro area's Harmonised Index "
+                 "of Consumer Prices (HICP), and rents per MW through the land per MW of the model's wind and solar "
+                 "farms. A plant that makes 1 Mt of ammonia a year takes up a median 100 km², mostly solar panels, so a "
+                 "rent of 100 euros per hectare a year adds about 1 euro per tonne of ammonia."),
+        ("heading", "Countries that matter most"),
         ("text", f"The sheet Countries lists the {len(countries)} countries and territories with cells on land or at sea, "
-                 f"ordered by their potential among the 2,000 Mt a year of ammonia that the model's lowest-cost plants "
-                 f"can make. The first {first} hold all of that potential, so their rates matter most; a line under them "
-                 f"marks where they end. The sheet also gives each country's land and sea cells, of the "
-                 f"{plants['land']:,} land and {plants['sea']:,} sea cells (the other sea cells lie in international "
-                 "waters), its world region and rates in the reduced and low-carbon series of Ameli et al. (2021), and "
-                 "the sovereign country whose rate applies at sea."),
-        ("heading", "How we fill gaps"),
-        ("text", "A technology left blank takes the row's Whole plant rate. Where a country has rates for some of its "
-                 "regions or sites, the rest of the country takes the country's own rate. A country with no rate takes "
-                 "your rates for the same technology in its world region (as Ameli et al. (2021) group countries; sheet "
-                 "Countries), or else Ameli et al.'s rate for that region. A plant at sea takes the rate of the country "
-                 "whose exclusive economic zone holds it, and a plant in international waters the highest rate."),
-        ("heading", "Colours"),
-        ("text", "In the sheet Rates, the yellow cells are to fill in, and the three grey rows in italics are the "
-                 "examples. The sheets Technologies and Countries are for reference."),
+                 f"in order of their potential among the 2,000 Mt a year of ammonia that the model's lowest-cost "
+                 f"plants can make. The first {first} hold all of that potential, and a line marks where they end. The "
+                 f"sheet also gives each country's land and sea cells, of the {plants['land']:,} land and "
+                 f"{plants['sea']:,} sea cells (the other sea cells lie in international waters), its world region, its "
+                 "rates in the reduced and low-carbon series of Ameli et al. (2021), and the sovereign country whose "
+                 "rate applies at sea."),
+        ("heading", "How gaps are filled"),
+        ("text", "A technology left blank takes the row's Whole plant rate. Where only some regions or sites of a "
+                 "country have values, the rest of the country takes the country's own. A country without a rate takes "
+                 "the form's rates for the same technology in its world region (as Ameli et al. (2021) group countries; "
+                 "sheet Countries), or else Ameli et al.'s rate for that region. A plant at sea takes the rate of the "
+                 "country whose exclusive economic zone holds it, and a plant in international waters the highest rate. "
+                 "A country without a land rent pays none."),
     ]
 
 
 def write_workbook(countries: pd.DataFrame, technologies: pd.DataFrame, path: Path, *, plants: Mapping[str, int]) -> None:
     """The form as a workbook: sheets Read me (what to fill), Technologies (technologies), Rates (the
-    examples in grey, then EMPTY_ROWS rows to fill in yellow) and Countries (countries, for
-    reference); plants gives the numbers of cells and plants for the text."""
+    examples in grey, then EMPTY_ROWS empty rows with the columns' number formats and input checks)
+    and Countries (countries, for reference); plants gives the numbers of cells and plants for the
+    text."""
     from openpyxl import Workbook
     from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
     from openpyxl.utils import get_column_letter
@@ -254,15 +277,15 @@ def write_workbook(countries: pd.DataFrame, technologies: pd.DataFrame, path: Pa
     def fill(colour):
         return PatternFill("solid", start_color=colour, end_color=colour)
 
-    def headings(sheet, columns, colour, height):
+    def headings(sheet, columns, height):
         for index, column in enumerate(columns, start=1):
             cell = sheet.cell(row=1, column=index, value=HEADINGS[column])
-            cell.font, cell.fill, cell.alignment = bold, colour, Alignment(wrap_text=True, vertical="center")
+            cell.font, cell.fill, cell.alignment = bold, heading_fill, Alignment(wrap_text=True, vertical="center")
         sheet.row_dimensions[1].height = height
 
     font, bold, italic = (Font(name="Arial", size=10, **style) for style in ({}, {"bold": True}, {"italic": True}))
     wrap, top = Alignment(wrap_text=True, vertical="top"), Alignment(vertical="top")
-    to_fill, to_fill_head, given, given_head = fill("FFF2CC"), fill("FFE699"), fill("F2F2F2"), fill("D9D9D9")
+    example_fill, heading_fill = fill("F2F2F2"), fill("D9D9D9")
     formats = {**dict.fromkeys(RATE_COLUMNS, "0.0"), "latitude": "0.00", "longitude": "0.00",
                "site_lowest_cost_supply_mt": "#,##0.0", "land_cells": "#,##0", "sea_cells": "#,##0",
                "ameli_reduced_pct": "0.0", "ameli_lowcarbon_pct": "0.0"}
@@ -290,7 +313,7 @@ def write_workbook(countries: pd.DataFrame, technologies: pd.DataFrame, path: Pa
     widths = [10, 16, 60, 14, 16, 18, 16]
     for index, (title, width) in enumerate(zip(titles, widths), start=1):
         cell = sheet.cell(row=1, column=index, value=title)
-        cell.font, cell.fill, cell.alignment = bold, given_head, wrap
+        cell.font, cell.fill, cell.alignment = bold, heading_fill, wrap
         sheet.column_dimensions[get_column_letter(index)].width = width
     sheet.row_dimensions[1].height = 42
     for number, entry in enumerate(technologies.itertuples(index=False), start=2):
@@ -314,9 +337,9 @@ def write_workbook(countries: pd.DataFrame, technologies: pd.DataFrame, path: Pa
     sheet.row_dimensions[note_row].height = 54
 
     rates = book.create_sheet("Rates")
-    headings(rates, FORM_COLUMNS, to_fill_head, 42)
-    widths = {"iso3": 7, "country": 20, "region": 22, "latitude": 10, "longitude": 10, "rate_year": 10, "source": 24,
-              "notes": 70}
+    headings(rates, FORM_COLUMNS, 42)
+    widths = {"iso3": 7, "country": 20, "region": 22, "latitude": 10, "longitude": 10, LAND_COLUMN: 9, LAND_UNIT_COLUMN: 26, "rate_year": 8,
+              "source": 24, "notes": 70}
     for column in FORM_COLUMNS:
         rates.column_dimensions[letters[column]].width = widths.get(column, 11)
     examples = example_form()
@@ -326,20 +349,26 @@ def write_workbook(countries: pd.DataFrame, technologies: pd.DataFrame, path: Pa
         for index, column in enumerate(FORM_COLUMNS, start=1):
             value = None if example is None or pd.isna(example[column]) else example[column]
             cell = rates.cell(row=number, column=index, value=value)
-            cell.font, cell.fill = (font, to_fill) if example is None else (italic, given)
+            cell.font = font if example is None else italic
+            if example is not None:
+                cell.fill = example_fill
             if column in formats:
                 cell.number_format = formats[column]
     checks = {  # columns: (title, type, bounds, error, prompt)
-        RATE_COLUMNS: ("Rate", "decimal", ("0.5", "50"), "Please enter a real, pre-tax rate in % a year between 0.5 and "
-                       "50, for example 6.5.", "Real, pre-tax WACC in % a year, for example 6.5"),
-        ("iso3",): ("Country", "textLength", ("3",), "Please enter the country's three-letter ISO 3166 code, for "
-                    "example AUS.", "Three-letter ISO 3166 code, for example AUS"),
+        RATE_COLUMNS: ("Rate", "decimal", ("0.5", "50"), "A rate in % a year between 0.5 and 50, for example 6.5.",
+                       "WACC in % a year, for example 6.5; the basis (nominal or real, before or after tax) can go in Notes"),
+        (LAND_COLUMN,): ("Land rent", "decimal", ("0", "10000000"), "A rent of 0 or more, in the unit of the next column.",
+                         "Annual rent of land for a solar or wind farm, in the unit of the next column"),
+        (LAND_UNIT_COLUMN,): ("Unit", None, (), "", "Currency with its price year, and what the rent is paid for, for "
+                              "example EUR2024 per hectare a year; blank means euros per hectare a year of the row's Year"),
+        ("iso3",): ("Country", "textLength", ("3",), "The country's three-letter ISO 3166 code, for example AUS.",
+                    "Three-letter ISO 3166 code, for example AUS"),
         ("region",): ("Region", None, (), "", "A state, province or other region within the country, by its name or "
                       "its ISO 3166-2 code (for example AU-WA); blank for the whole country"),
-        ("latitude",): ("Latitude", "decimal", ("-90", "90"), "Please enter a latitude in decimal degrees, between -90 "
-                        "and 90.", "Decimal degrees, negative south of the equator, for example -23.65"),
-        ("longitude",): ("Longitude", "decimal", ("-180", "180"), "Please enter a longitude in decimal degrees, "
-                         "between -180 and 180.", "Decimal degrees, negative west of Greenwich, for example -70.40"),
+        ("latitude",): ("Latitude", "decimal", ("-90", "90"), "A latitude in decimal degrees, between -90 and 90.",
+                        "Decimal degrees, negative south of the equator, for example -23.65"),
+        ("longitude",): ("Longitude", "decimal", ("-180", "180"), "A longitude in decimal degrees, between -180 and 180.",
+                         "Decimal degrees, negative west of Greenwich, for example -70.40"),
     }
     for columns, (title, kind, bounds, error, prompt) in checks.items():
         limits = dict(zip(("formula1", "formula2"), bounds))
@@ -351,7 +380,7 @@ def write_workbook(countries: pd.DataFrame, technologies: pd.DataFrame, path: Pa
     rates.freeze_panes = "D2"
 
     table = book.create_sheet("Countries")
-    headings(table, COUNTRY_COLUMNS, given_head, 54)
+    headings(table, COUNTRY_COLUMNS, 54)
     widths = {"iso3": 7, "country": 28, "site_lowest_cost_supply_mt": 15, "land_cells": 9, "sea_cells": 9,
               "ameli_region": 11, "sovereign_iso3": 10}
     for index, column in enumerate(COUNTRY_COLUMNS, start=1):
@@ -371,9 +400,9 @@ def write_workbook(countries: pd.DataFrame, technologies: pd.DataFrame, path: Pa
 
 
 def read_form(path: Path) -> pd.DataFrame:
-    """A filled form, from its CSV or its workbook (sheet Rates), with the CSV's columns first
-    (FORM_COLUMNS), without the examples and the empty rows; the rates (% a year) and the
-    coordinates as numbers, and blank cells as NaN."""
+    """A filled form, from the workbook (sheet Rates) or a CSV with its columns, with the columns
+    FORM_COLUMNS first, without the examples and the empty rows; the rates (% a year), the land rents
+    and the coordinates as numbers, and blank cells as NaN."""
     path = Path(path)
     if path.suffix == ".xlsx":
         names = {heading: column for column, heading in HEADINGS.items()}
@@ -387,7 +416,7 @@ def read_form(path: Path) -> pd.DataFrame:
     form = form[[*FORM_COLUMNS, *(column for column in form.columns if column not in FORM_COLUMNS)]]
     kept = form["source"].ne(EXAMPLE_SOURCE) & form[list(FORM_COLUMNS)].notna().any(axis=1)
     form = form[kept].reset_index(drop=True)
-    numbers = [*RATE_COLUMNS, "latitude", "longitude"]
+    numbers = [*RATE_COLUMNS, LAND_COLUMN, "latitude", "longitude"]
     form[numbers] = form[numbers].apply(pd.to_numeric, errors="raise")
     return form
 
@@ -408,14 +437,20 @@ def main(argv: list[str] | None = None) -> int:
     write_workbook(countries, technologies, FORM_XLSX, plants={"land": len(site), "sea": len(zones), "land_plants": len(land_plants),
                                                                "lowest_plants": len(lowest), "sea_plants": len(sea_plants)})
     manifests = {run: str(results.load_surface(run)["manifest_sha256"].iloc[0]) for run in (SITE_RUN, SEA_RUN)}
-    _write(example_form(), FORM_CSV, {"cell_countries": CELL_COUNTRIES_CSV, **{f"ameli_{series}": path for series, path in FINANCE_TABLES.items()}},
-           written_by="python -m model.finance_template", run_manifests=manifests, supply_mt_per_year=SUPPLY_MT_PER_YEAR,
-           technology_groups={group: list(techs) for group, techs in TECHNOLOGY_GROUPS.items()},
-           countries={"rows": int(len(countries)), "with_lowest_cost_supply": int((countries["site_lowest_cost_supply_mt"] > 0).sum()),
+    inputs = {"cell_countries": CELL_COUNTRIES_CSV, **{f"ameli_{series}": path for series, path in FINANCE_TABLES.items()}}
+    provenance = {
+        "written_by": "python -m model.finance_template", "path": str(FORM_XLSX.relative_to(repo_path("."))),
+        "sha256": _sha256(FORM_XLSX),
+        "inputs": {name: {"path": str(Path(source).relative_to(repo_path("."))), "sha256": _sha256(repo_path(source))}
+                   for name, source in inputs.items()},
+        "run_manifests": manifests, "supply_mt_per_year": SUPPLY_MT_PER_YEAR,
+        "technology_groups": {group: list(techs) for group, techs in TECHNOLOGY_GROUPS.items()},
+        "countries": {"rows": int(len(countries)), "with_lowest_cost_supply": int((countries["site_lowest_cost_supply_mt"] > 0).sum()),
                       "first": countries["iso3"].head(5).tolist()},
-           workbook={"path": str(FORM_XLSX.relative_to(repo_path("."))), "sha256": _sha256(FORM_XLSX),
-                     "technologies": technologies.round(1).to_dict(orient="records")})
-    print(f"wrote {FORM_XLSX.relative_to(repo_path('.'))}")
+        "technologies": technologies.round(1).to_dict(orient="records"),
+    }
+    PROVENANCE_JSON.write_text(json.dumps(provenance, indent=2) + "\n")
+    print(f"wrote {FORM_XLSX.relative_to(repo_path('.'))} and {PROVENANCE_JSON.name}")
     return 0
 
 

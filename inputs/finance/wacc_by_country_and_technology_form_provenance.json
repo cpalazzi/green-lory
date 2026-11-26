@@ -1,7 +1,7 @@
 {
   "written_by": "python -m model.finance_template",
-  "rows": 3,
-  "sha256": "88707c59f4ff9bcd12456e2019bd6ebfd6bf1fc426c089bfbc32c94961618ab5",
+  "path": "inputs/finance/wacc_by_country_and_technology_form.xlsx",
+  "sha256": "848b6815916e1835426b8b192c38c750be7be2581416afae7dd2a9f50a9bd1e1",
   "inputs": {
     "cell_countries": {
       "path": "inputs/cells/cell_countries.csv",
@@ -60,73 +60,69 @@
       "NAM"
     ]
   },
-  "workbook": {
-    "path": "inputs/finance/wacc_by_country_and_technology_form.xlsx",
-    "sha256": "37a01539a16540a835071f43bd536a7727d1bcaf7371eba830984fc34bdb2e5e",
-    "technologies": [
-      {
-        "column": "solar_pct",
-        "technology": "Solar PV",
-        "covers": "Utility-scale photovoltaic panels, fixed-tilt and single-axis tracking",
-        "lifetime_years": "40",
-        "land_share_pct": 30.6,
-        "lowest_cost_share_pct": 35.5,
-        "sea_share_pct": 0.0
-      },
-      {
-        "column": "onshore_wind_pct",
-        "technology": "Onshore wind",
-        "covers": "Wind turbines on land",
-        "lifetime_years": "30",
-        "land_share_pct": 16.3,
-        "lowest_cost_share_pct": 0.6,
-        "sea_share_pct": 0.0
-      },
-      {
-        "column": "offshore_wind_pct",
-        "technology": "Offshore wind",
-        "covers": "Wind turbines at sea, with their foundations and cables (plants at sea only)",
-        "lifetime_years": "30",
-        "land_share_pct": 0.0,
-        "lowest_cost_share_pct": 0.0,
-        "sea_share_pct": 57.8
-      },
-      {
-        "column": "battery_pct",
-        "technology": "Battery storage",
-        "covers": "Lithium-ion battery and its inverters",
-        "lifetime_years": "30",
-        "land_share_pct": 2.6,
-        "lowest_cost_share_pct": 4.6,
-        "sea_share_pct": 0.2
-      },
-      {
-        "column": "hydrogen_pct",
-        "technology": "Hydrogen",
-        "covers": "Alkaline electrolysers, hydrogen compressors, steel hydrogen tanks, and a fuel cell that can turn stored hydrogen back into electricity",
-        "lifetime_years": "20 to 30",
-        "land_share_pct": 29.3,
-        "lowest_cost_share_pct": 37.1,
-        "sea_share_pct": 20.4
-      },
-      {
-        "column": "ammonia_pct",
-        "technology": "Ammonia",
-        "covers": "Haber-Bosch synthesis loop with its air separation unit, and a refrigerated ammonia tank",
-        "lifetime_years": "30",
-        "land_share_pct": 20.9,
-        "lowest_cost_share_pct": 21.7,
-        "sea_share_pct": 21.5
-      },
-      {
-        "column": "all_pct",
-        "technology": "Whole plant",
-        "covers": "One rate for every technology, where you have no split by technology; it also stands for any technology left blank",
-        "lifetime_years": "20 to 40",
-        "land_share_pct": 100.0,
-        "lowest_cost_share_pct": 100.0,
-        "sea_share_pct": 100.0
-      }
-    ]
-  }
+  "technologies": [
+    {
+      "column": "solar_pct",
+      "technology": "Solar PV",
+      "covers": "Utility-scale photovoltaic panels, fixed-tilt and single-axis tracking",
+      "lifetime_years": "40",
+      "land_share_pct": 30.6,
+      "lowest_cost_share_pct": 35.5,
+      "sea_share_pct": 0.0
+    },
+    {
+      "column": "onshore_wind_pct",
+      "technology": "Onshore wind",
+      "covers": "Wind turbines on land",
+      "lifetime_years": "30",
+      "land_share_pct": 16.3,
+      "lowest_cost_share_pct": 0.6,
+      "sea_share_pct": 0.0
+    },
+    {
+      "column": "offshore_wind_pct",
+      "technology": "Offshore wind",
+      "covers": "Wind turbines at sea, with their foundations and cables (plants at sea only)",
+      "lifetime_years": "30",
+      "land_share_pct": 0.0,
+      "lowest_cost_share_pct": 0.0,
+      "sea_share_pct": 57.8
+    },
+    {
+      "column": "battery_pct",
+      "technology": "Battery storage",
+      "covers": "Lithium-ion battery and its inverters",
+      "lifetime_years": "30",
+      "land_share_pct": 2.6,
+      "lowest_cost_share_pct": 4.6,
+      "sea_share_pct": 0.2
+    },
+    {
+      "column": "hydrogen_pct",
+      "technology": "Hydrogen",
+      "covers": "Alkaline electrolysers, hydrogen compressors, steel hydrogen tanks, and a fuel cell that can turn stored hydrogen back into electricity",
+      "lifetime_years": "20 to 30",
+      "land_share_pct": 29.3,
+      "lowest_cost_share_pct": 37.1,
+      "sea_share_pct": 20.4
+    },
+    {
+      "column": "ammonia_pct",
+      "technology": "Ammonia",
+      "covers": "Haber-Bosch synthesis loop with its air separation unit, and a refrigerated ammonia tank",
+      "lifetime_years": "30",
+      "land_share_pct": 20.9,
+      "lowest_cost_share_pct": 21.7,
+      "sea_share_pct": 21.5
+    },
+    {
+      "column": "all_pct",
+      "technology": "Whole plant",
+      "covers": "One rate for every technology, for data without a split by technology; it also stands for any technology left blank",
+      "lifetime_years": "20 to 40",
+      "land_share_pct": 100.0,
+      "lowest_cost_share_pct": 100.0,
+      "sea_share_pct": 100.0
+    }
+  ]
 }

@@ -58,7 +58,6 @@ references/
 /inputs/finance/*
 !/inputs/finance/*_by_country.csv
 !/inputs/finance/*_by_country_provenance.json
-!/inputs/finance/*_form.csv
 !/inputs/finance/*_form.xlsx
 !/inputs/finance/*_form_provenance.json
 !/inputs/finance/ameli2021_tiam_ucl_regions.csv
@@ -66,3 +65,6 @@ references/
 
 # pip install -e . metadata
 *.egg-info/
+
+# Lock files that Excel and Word keep beside an open file (after the exceptions above, which they match)
+~$*
