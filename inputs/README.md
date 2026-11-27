@@ -31,16 +31,17 @@ One YAML per cost case; a YAML may `extends:` another and override its values
 per MW (per MWh for storage, on an output basis for conversion links) with the equipment part
 (`tech_cost_per_mw`) and the build part (`build_cost_per_mw`) apart, lifetime, fixed O&M and
 default interest rate, each link's conversion recipe, and the operating values (the ammonia
-synthesis minimum load and ramp limits, the battery's standing loss per day). The plant bundle, `model/plants/ammonia_plant_1mt/`, holds only the plant's
-structure.
+synthesis minimum load and ramp limits, the battery's standing loss per day). The plant bundle,
+`model/plants/ammonia_plant_1mt/`, holds only the plant's structure. Each file is
+`tech_config_ammonia_plant_2050_<case>.yaml`:
 
-| File | What it is | Used by |
+| Case | Description | Used by |
 |---|---|---|
-| `tech_config_ammonia_plant_2050_dea_colocated.yaml` | The campaign case: extends the DEA 2050 file with co-located wind and PV, the tracking footprint of Bolinger and Bolinger (2022) and the baseline water price of 2 EUR2020/m3 | the key runs and the campaign; the default of every command (`model/config.py`) |
-| `tech_config_ammonia_plant_2050_dea.yaml` | Danish Energy Agency technology data, 2050 values; the data sheets and rows are named in its header | the file above |
-| `tech_config_ammonia_plant_2050_way_eur.yaml` | Way et al. (2022) 2050 costs as implemented in lcoa-opt (Salmon and Verschuur), converted to EUR2020 | the Way files below; the legacy annuity in `legacy_lcoa/run_legacy_cells.py` |
-| `tech_config_ammonia_plant_2050_way_eur_nominal_compression.yaml` | The Way case with the nominal hydrogen-compressor cost | the reconciling run (`rep_way2050_flat_amelired_4h_tracking_nominal_h2`) |
-| `tech_config_ammonia_plant_2050_way_eur_explicit_compressor_dea_tank.yaml` | Overlay of the Way case: the explicit compressor with the DEA 2050 tank-only hydrogen store | the supply pilot (`reconciliation/supply_pilot/`) |
+| `dea_colocated` | The campaign case: extends the DEA 2050 file with co-located wind and PV, the tracking footprint of Bolinger and Bolinger (2022) and the baseline water price of 2 EUR2020/m3 | the key runs and the campaign; the default of every command (`model/config.py`) |
+| `dea` | Danish Energy Agency technology data, 2050 values; the data sheets and rows are named in its header | the file above |
+| `way_eur` | Way et al. (2022) 2050 costs as implemented in lcoa-opt (Salmon and Verschuur), converted to EUR2020 | the Way files below; the legacy annuity in `legacy_lcoa/run_legacy_cells.py` |
+| `way_eur_nominal_compression` | The Way case with the nominal hydrogen-compressor cost | the reconciling run (`rep_way2050_flat_amelired_4h_tracking_nominal_h2`) |
+| `way_eur_explicit_compressor_dea_tank` | Overlay of the Way case: the explicit compressor with the DEA 2050 tank-only hydrogen store | the supply pilot (`reconciliation/supply_pilot/`) |
 
 ## `finance/`: interest rates
 
