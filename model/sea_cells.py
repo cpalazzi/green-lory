@@ -60,6 +60,7 @@ _FIXED = _OFFSHORE["fixed_foundation"]
 FLOATING_FOUNDATION_EUR_PER_MW = float(_OFFSHORE["floating_foundation_eur_per_mw"])
 PLANT_MULTIPLIERS = {name: float(value) for name, value in _OFFSHORE["plant_multiplier"].items()}
 DEEP_WIND_MULTIPLIER = float(_OFFSHORE["deep_wind_multiplier"])
+INTERNATIONAL_WATERS_RATE_QUANTILE = float(_OFFSHORE["international_waters_rate_quantile"])
 KEYS = ["latitude", "longitude"]
 
 
@@ -181,19 +182,31 @@ def flat_site_cost_table(table: pd.DataFrame) -> pd.DataFrame:
                         slope_multiplier=1.0, depth_multiplier=1.0, labour_multiplier=1.0)
 
 
-def sea_finance_table(cells: pd.DataFrame, by_country: pd.DataFrame) -> pd.DataFrame:
-    """A finance table by cell, every technology at the rate of the cell's zone: the row of its
-    sovereign country (eez_iso3) in by_country, a table of model/countries.py, which has a row for
-    every country of the map, and in international waters the highest rate of by_country (offshore
-    in inputs/parameters.yaml)."""
-    rates = by_country.set_index("iso3")["interest_rate"].to_dict()
+def sea_finance_table(cells: pd.DataFrame, by_country: pd.DataFrame,
+                      quantile: float = INTERNATIONAL_WATERS_RATE_QUANTILE) -> pd.DataFrame:
+    """A finance table by cell: each cell takes the rows of its zone's sovereign country (eez_iso3)
+    in by_country, a finance table by country with a row for every country of the map (one rate
+    for every technology, as model/countries.py writes, or a rate per technology, as
+    model/finance_template.py does), and a cell in international waters this quantile of
+    by_country's rates of each technology (offshore in inputs/parameters.yaml; 1 for the highest);
+    a table without a tech column gives one rate for every technology ("all"). Rows come cell by
+    cell, in the order of cells and, within a cell, of by_country's technologies."""
+    table = by_country.assign(tech=by_country["tech"] if "tech" in by_country.columns else "all")[["iso3", "tech", "interest_rate"]]
     zones = cells["eez_iso3"]
-    unknown = sorted(set(zones.dropna()) - set(rates))
+    unknown = sorted(set(zones.dropna()) - set(table["iso3"]))
     if unknown:
         raise ValueError(f"Zones without a rate: {unknown}; the finance table by country (python -m model.countries) "
                          "needs a row for every zone's sovereign")
-    return pd.DataFrame({"lat": cells["latitude"], "lon": cells["longitude"], "tech": "all",
-                         "interest_rate": zones.map(rates).fillna(float(by_country["interest_rate"].max()))})
+    techs = list(dict.fromkeys(table["tech"]))
+    international_rates = table.groupby("tech", sort=False)["interest_rate"].quantile(quantile).reindex(techs).reset_index()
+    sites = pd.DataFrame({"cell": np.arange(len(cells)), "lat": cells["latitude"].to_numpy(),
+                          "lon": cells["longitude"].to_numpy(), "iso3": zones.to_numpy()})
+    in_zones = sites.dropna(subset=["iso3"]).merge(table, on="iso3")
+    international = sites[sites["iso3"].isna()].merge(international_rates, how="cross")
+    rows = pd.concat([in_zones, international], ignore_index=True)
+    rows["order"] = rows["tech"].map({tech: index for index, tech in enumerate(techs)})
+    rows = rows.sort_values(["cell", "order"], kind="stable")
+    return rows[["lat", "lon", "tech", "interest_rate"]].reset_index(drop=True)
 
 
 def write_sea_inputs(land_csv: Path, land_output: Path, site_costs_output: Path, locations_output: Path, *,

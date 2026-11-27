@@ -142,6 +142,34 @@ def test_finance_takes_the_zone_sovereign_or_the_international_rate():
         sea_cells.sea_finance_table(cells.assign(eez_iso3="XXX"), by_country)
 
 
+def test_finance_by_technology_takes_each_technologys_rate_of_the_zone_or_its_highest(tmp_path):
+    by_country = pd.DataFrame({"iso3": ["GBR", "GBR", "GBR", "MUS", "MUS", "MUS"],
+                               "tech": ["wind", "electrolysis", "all"] * 2,
+                               "interest_rate": [0.05, 0.06, 0.055, 0.12, 0.10, 0.11]})
+    cells = pd.DataFrame({"latitude": [55.0, 40.0, -20.0], "longitude": [2.0, -30.0, 57.0], "eez_iso3": ["GBR", np.nan, "MUS"]})
+    table = sea_cells.sea_finance_table(cells, by_country, quantile=1.0)
+    # cell by cell, each with the zone's technologies in the table's order; international waters
+    # take a quantile of each technology's rates, here the highest
+    assert table[["lat", "tech"]].values.tolist() == [[55.0, "wind"], [55.0, "electrolysis"], [55.0, "all"],
+                                                    [40.0, "wind"], [40.0, "electrolysis"], [40.0, "all"],
+                                                    [-20.0, "wind"], [-20.0, "electrolysis"], [-20.0, "all"]]
+    assert table.interest_rate.tolist() == [0.05, 0.06, 0.055, 0.12, 0.10, 0.11, 0.12, 0.10, 0.11]
+    # by default the quantile of inputs/parameters.yaml (offshore), a high rate short of the highest
+    default = sea_cells.sea_finance_table(cells, by_country)
+    assert sea_cells.INTERNATIONAL_WATERS_RATE_QUANTILE == 0.9
+    assert default.interest_rate.iloc[3:6].tolist() == pytest.approx([0.05 + 0.9 * 0.07, 0.06 + 0.9 * 0.04, 0.055 + 0.9 * 0.055])
+    table = default
+    path = tmp_path / "sea.csv"
+    table.to_csv(path, index=False)
+    from model import technology
+    from model.config import DEFAULT_TECH_YAML
+
+    rates, gaps = technology.finance_overrides(path, [(55.0, 2.0), (40.0, -30.0)], technology.load_tech_inputs(DEFAULT_TECH_YAML))
+    assert not gaps
+    assert rates[(55.0, 2.0)]["wind"]["interest_rate"] == 0.05 and rates[(55.0, 2.0)]["solar"]["interest_rate"] == 0.055
+    assert rates[(40.0, -30.0)]["electrolysis"]["interest_rate"] == pytest.approx(0.096)
+
+
 def test_protected_water_is_left_out_of_the_sea():
     table, keys = _land_table(), _land_table()[["latitude", "longitude"]]
     elevation = keys.assign(sea_depth_m=[30.0, 4000.0, 180.0, 3600.0, np.nan, np.nan])

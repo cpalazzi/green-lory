@@ -18,8 +18,8 @@ sovereign. A sovereign that the list does not name takes the region of the list'
 continent (Natural Earth's REGION_UN; CONTINENT_REGIONS): Other Africa, Other Latin America for the
 Americas, and Other Asia, which also takes the Pacific islands, since the list's Australia region
 holds only Australia and New Zealand; the list has no catch-all for Europe, whose unnamed
-micro-states take Western Europe. Antarctica takes the highest rate of each series, as international
-waters do (offshore in inputs/parameters.yaml).
+micro-states take Western Europe. Antarctica takes the highest rate of each series, which for both
+series is also the rate of international waters (offshore in inputs/parameters.yaml).
 
 The tables cover the cells of the land tables (latitudes 75 S to 75 N) and are built once, with
 provenance files beside them:
