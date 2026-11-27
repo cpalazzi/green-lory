@@ -69,5 +69,6 @@ references/
 # Lock files that Excel and Word keep beside an open file (after the exceptions above, which they match)
 ~$*
 
-# Personal development notes, kept local
-DEVELOPMENT_NOTES.md
+# The development notes of June 2026, kept local until they are cleaned up (the current notes,
+# DEVELOPMENT_NOTES.md at the top, are tracked)
+/reconciliation/archive/pre-reconciliation/DEVELOPMENT_NOTES.md
