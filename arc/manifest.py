@@ -12,8 +12,8 @@ the inputs again before it accepts the shards.
 
 Two cost scopes. The flat one of the key runs and the campaign's base cases
 (``flat_<finance>_uniform_baseline_water_no_land_rent``): interest rates from the run, one rate
-(``waccN``) or a finance table varying by cell or country (``amelired``, ``ameli``), uniform
-baseline water from the YAML,
+(``waccN``) or a finance table varying by cell or country (``amelired``, ``ameli``, ``hatton``:
+FINANCE_TABLE_MODES), uniform baseline water from the YAML,
 no build or remoteness multipliers, no land rent. The site-cost one of the campaign's site and all
 (``site_costs_<finance>_no_land_rent``, finance also ``ameli``): the same finance, and the
 multipliers and the water price of a site-cost table (model/site_costs.py), whose source price
@@ -110,7 +110,8 @@ def _add_write_arguments(parser: argparse.ArgumentParser) -> None:
         help=(
             "flat_<finance>_uniform_baseline_water_no_land_rent or site_costs_<finance>_no_land_rent "
             "(with --site-costs-csv), finance 'amelired' (Ameli reduced WACC by country), 'ameli' "
-            "(another Ameli series by country, e.g. low-carbon) or 'waccN' (uniform N percent)."
+            "(another Ameli series by country, e.g. low-carbon), 'hatton' (Luke Hatton's rates by country "
+            "and technology) or 'waccN' (uniform N percent)."
         ),
     )
     parser.add_argument(
@@ -355,12 +356,18 @@ def _tech_yaml_record(path: Path) -> dict[str, Any]:
     }
 
 
+# The finance of a cost scope's id: one rate for every technology and cell (waccN: N per cent, p
+# for a decimal point), or a finance table by cell or country, whose mode each token names: Ameli
+# et al.'s reduced series (amelired), another of their series (ameli) or Luke Hatton's rates by
+# country and technology (hatton)
+FINANCE_TABLE_MODES = {"amelired": "ameli_reduced_wacc", "ameli": "ameli_wacc", "hatton": "hatton_wacc"}
+FINANCE_TOKEN = r"amelired|ameli|hatton|wacc\d+(?:p\d+)?"
 FLAT_COST_SCOPE_PATTERN = re.compile(
-    r"^flat_(amelired|ameli|wacc\d+(?:p\d+)?)_uniform_baseline_water_no_land_rent$"
+    rf"^flat_({FINANCE_TOKEN})_uniform_baseline_water_no_land_rent$"
 )
 
 
-SITE_COSTS_SCOPE_PATTERN = re.compile(r"^site_costs_(amelired|ameli|wacc\d+(?:p\d+)?)_no_land_rent$")
+SITE_COSTS_SCOPE_PATTERN = re.compile(rf"^site_costs_({FINANCE_TOKEN})_no_land_rent$")
 
 # Columns a site-cost table must have (model/site_costs.py)
 SITE_COST_COLUMNS = (
@@ -405,11 +412,11 @@ def _finance_scope(
         uniform_rate, source = (float(rates[0]) if len(rates) == 1 else None), "finance_csv"
     else:
         uniform_rate, source = float(interest_rate), "interest_rate"
-    if finance_token in ("amelired", "ameli"):
+    if finance_token in FINANCE_TABLE_MODES:
         if uniform_rate is not None:
             raise ValueError(f"{finance_token} cost scope requires country-varying interest rates; the run's are uniform")
         return {
-            "mode": "ameli_reduced_wacc" if finance_token == "amelired" else "ameli_wacc",
+            "mode": FINANCE_TABLE_MODES[finance_token],
             "source": source,
             "override_column": "interest_rate",
         }

@@ -28,6 +28,8 @@ from typing import Any, Iterable, Mapping, Sequence
 
 import pandas as pd
 
+from arc.manifest import FINANCE_TABLE_MODES, FINANCE_TOKEN
+
 
 def _sha256(path: Path) -> str:
     digest = hashlib.sha256()
@@ -538,13 +540,13 @@ def _flat_cost_scope_expectations(
         raise ValueError("Manifest is missing structured cost_scope metadata")
     scope_id = str(scope.get("id"))
     scope_match = re.match(
-        r"^flat_(amelired|ameli|wacc\d+(?:p\d+)?)_uniform_baseline_water_no_land_rent$", scope_id
+        rf"^flat_({FINANCE_TOKEN})_uniform_baseline_water_no_land_rent$", scope_id
     )
     if scope_match is None:
         raise ValueError(f"Unsupported manifest cost scope: {scope.get('id')!r}")
 
     finance = scope.get("finance", {})
-    expected_mode = {"amelired": "ameli_reduced_wacc", "ameli": "ameli_wacc"}.get(scope_match.group(1), "uniform_wacc")
+    expected_mode = FINANCE_TABLE_MODES.get(scope_match.group(1), "uniform_wacc")
     if finance.get("mode") != expected_mode:
         raise ValueError(f"Manifest cost scope {scope_id} must declare finance mode {expected_mode}")
     if expected_mode == "uniform_wacc" and not isinstance(finance.get("rate"), (int, float)):
@@ -636,8 +638,8 @@ def _site_cost_scope_expectations(manifest: dict[str, Any], execution: dict[str,
     scope = manifest["cost_scope"]
     scope_id = str(scope.get("id"))
     finance = scope.get("finance", {})
-    token = re.match(r"^site_costs_(amelired|ameli|wacc\d+(?:p\d+)?)_no_land_rent$", scope_id).group(1)
-    expected_mode = {"amelired": "ameli_reduced_wacc", "ameli": "ameli_wacc"}.get(token, "uniform_wacc")
+    token = re.match(rf"^site_costs_({FINANCE_TOKEN})_no_land_rent$", scope_id).group(1)
+    expected_mode = FINANCE_TABLE_MODES.get(token, "uniform_wacc")
     if finance.get("mode") != expected_mode or finance.get("override_column") != "interest_rate":
         raise ValueError(f"Manifest cost scope {scope_id} must declare finance mode {expected_mode} from interest_rate")
     build = scope.get("spatial_build_and_remoteness", {})

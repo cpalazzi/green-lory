@@ -206,7 +206,8 @@ def _manifest(scope_id, mode, rate=0.05, source="finance_csv"):
 
 class QaGateTest(unittest.TestCase):
     def test_uniform_and_ameli_scopes_are_accepted(self):
-        for scope_id, mode in [("flat_wacc5_uniform_baseline_water_no_land_rent", "uniform_wacc"), ("flat_amelired_uniform_baseline_water_no_land_rent", "ameli_reduced_wacc")]:
+        for scope_id, mode in [("flat_wacc5_uniform_baseline_water_no_land_rent", "uniform_wacc"), ("flat_amelired_uniform_baseline_water_no_land_rent", "ameli_reduced_wacc"),
+                               ("flat_hatton_uniform_baseline_water_no_land_rent", "hatton_wacc")]:
             out = _flat_cost_scope_expectations(_manifest(scope_id, mode), {"include_site_costs": True})
             self.assertEqual(out["water_cost_usd_per_m3"], 2.0, scope_id)
 
@@ -226,6 +227,7 @@ class QaGateTest(unittest.TestCase):
 
 class ManifestBuilderTest(unittest.TestCase):
     def test_tokens(self):
+        self.assertEqual(flat_finance_token("flat_hatton_uniform_baseline_water_no_land_rent"), "hatton")
         self.assertEqual(flat_finance_token("flat_wacc5_uniform_baseline_water_no_land_rent"), "wacc5")
         self.assertEqual(flat_finance_token("flat_amelired_uniform_baseline_water_no_land_rent"), "amelired")
         self.assertEqual(flat_finance_token("flat_ameli_uniform_baseline_water_no_land_rent"), "ameli")
@@ -291,6 +293,14 @@ class SiteCostScopeTest(unittest.TestCase):
             with self.assertRaisesRegex(ValueError, "flat scope"):
                 build_cost_scope(tech_yaml=DEA_YAML, interest_rate=0.05, include_site_costs=True,
                                  cost_scope_id="flat_wacc5_uniform_baseline_water_no_land_rent", site_costs_csv=table)
+            # Luke Hatton's rates by country and technology: a finance table that varies
+            countries = _finance_csv(Path(tmp) / "countries.csv", [0.05, 0.08])
+            hatton = build_cost_scope(tech_yaml=DEA_YAML, finance_csv=countries, include_site_costs=True,
+                                      cost_scope_id="site_costs_hatton_no_land_rent", site_costs_csv=table)
+            self.assertEqual((hatton["finance"]["mode"], hatton["land_rent"]["mode"]), ("hatton_wacc", "none_zero"))
+            with self.assertRaisesRegex(ValueError, "country-varying"):
+                build_cost_scope(tech_yaml=DEA_YAML, interest_rate=0.05, include_site_costs=True,
+                                 cost_scope_id="site_costs_hatton_no_land_rent", site_costs_csv=table)
 
     def test_site_cost_tables_must_match_the_yaml_and_carry_no_land_rent(self):
         for kwargs, pattern in (({"source_price": 2.0}, "not the YAML baseline"), ({"land_cost": 5.0}, "zero land cost"),

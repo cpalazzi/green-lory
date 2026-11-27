@@ -76,7 +76,7 @@ The four networks of 28 September (key runs) have no letter; their ids are
 | `time_step_h`, `temporal_accounting`, `ramp_limit_basis` | Weather step and the matching accounting options, see [Run options](#run-options) |
 | `site_costs_in_headline` | Whether water (and land rent, zero so far) enters the headline LCOA; false passes `--exclude-site-costs` |
 | `water_eur2020_per_m3` | Flat water price |
-| `cost_scope` | Label of the active cost mechanisms (build, finance, water, land rent), recorded in the manifest and checked by the QA gate |
+| `cost_scope` | Label of the active cost mechanisms (build, finance, water, land rent), recorded in the manifest and checked by the QA gate: `flat_<finance>_uniform_baseline_water_no_land_rent`, or `site_costs_<finance>_no_land_rent` for the costs of a site-cost table (`arc/manifest.py`) |
 | `land_share` | Share of suitable land open to ammonia (0.20 or 0.02) |
 | `land_table`, `land_table_sha256` | Land table (path below the ARC campaign root) and its hash; passed with `--land-csv` |
 | `land_constraint`, `capacity_rule`, `land_allocation` | See [Run options](#run-options) |
@@ -120,10 +120,11 @@ pv slot (`_explicitcomp`, `_offshore`); anything no token covers goes in the run
 The campaign's four cases have names, used in the code, the results notebook and the green-serval
 paper: `base` (`gl_dea2050_wacc5_bflat_wflat_land20oct_fixed`: uniform 5 % WACC, flat build costs,
 uniform water), `site` (`..._wacc5_bspat_wspat_...`: the site-cost table's build costs and water),
-`finance` (`..._amelired_bflat_wflat_...`: Ameli reduced WACC by country, the series of
-Verschuur et al. 2024; from 11 November 2026, with the `..._amelilc_...` runs, Ameli low-carbon
-WACC, as a sensitivity, and as the cases until the new runs are solved) and `all`
-(`..._amelired_bspat_wspat_...`: both), each with a sea run (`_offshore`); `base_4h` is the
+`finance` (`..._hatton_bflat_wflat_...`: Luke Hatton's rates by country and technology, from 26
+November 2026; Ameli et al.'s reduced WACC, `..._amelired_...`, from 11 to 26 November 2026, and
+their low-carbon WACC, `..._amelilc_...`, before that, are now sensitivities) and `all`
+(`..._hatton_bspat_wspat_...`: both), each with a sea run (`_offshore`); no case pays a land rent
+(a sensitivity, after the solve); `base_4h` is the
 four-hour variant of `base`. From 11 November 2026 the land runs of the four cases are the derived `..._land100oct_...`
 variants (all the land that the land rules leave), with the `..._land20oct_...` runs as the 20 %
 sensitivity; their sea runs are the derived `..._land100oct_fixed_offshore_mpa` variants (all of
@@ -135,7 +136,7 @@ call them C2, S1, F and S2, and `base_4h` C1.
 | `gl`, `ll`, `gpo` | green-lory plant model, legacy-lcoa plant model, green-porpoise network |
 | `rep_...` | the reconciling run, which keeps its September id (`rep` for replication mode) |
 | `dea2050`, `dea2030`, `way2050`, `xcost45` | technology cost basis (see [Sources and terms](#sources-and-terms)) |
-| `wacc5`, `ameli`, `amelired`, `amelilc` | uniform 5 % WACC; Ameli reduced WACC by country (`ameli` in key run 2; `amelired` in the reconciling run and, from 11 November 2026, the campaign's `finance` and `all`); Ameli low-carbon (current) WACC by country (their sensitivity; the campaign's `finance` and `all` from 14 October to 11 November 2026) |
+| `wacc5`, `ameli`, `amelired`, `amelilc`, `hatton` | uniform 5 % WACC; Ameli reduced WACC by country (`ameli` in key run 2; `amelired` in the reconciling run and the campaign's `finance` and `all` from 11 to 26 November 2026, then a sensitivity); Ameli low-carbon (current) WACC by country (the campaign's `finance` and `all` from 14 October to 11 November 2026, then a sensitivity); Luke Hatton's rates by country and technology (the campaign's `finance` and `all` from 26 November 2026) |
 | `bflat`, `bspat` | site-cost multipliers 1 everywhere, or the site-cost table's: remote factor, cold, slope, depth and labour |
 | `wflat`, `wspat`, `wnone` | uniform baseline water (2 EUR2020/m³ from 24 Sep 2026), spatial water, no water cost |
 | `land20c`, `land2c`, `land20oct`, `land100oct`, `land2sw`, `landleg2`, `landleg2c`, `landarch` | land share and land build (`100` all the land that the land rules leave, `c` centred build of 23 Sep 2026, `oct` the October build of 8 Oct 2026 with slope classes up to 20 degrees and protected land counted on land only, `sw` the mislabelled September build, `leg` the legacy land step or the stated method, `arch` the archived capacity column) |
@@ -179,6 +180,7 @@ efficiencies and the tracking flag; the September reports name them.
 | DEA 2050 | Danish Energy Agency technology catalogue, 2050 values (`inputs/tech/tech_config_ammonia_plant_2050_dea.yaml`) |
 | Ameli reduced WACC | Country WACC from Ameli et al. (2021) Fig. 2, reduced case, by TIAM-UCL region (`inputs/finance/ameli2021_reduced_wacc_by_country.csv`) |
 | Ameli low-carbon WACC | Country WACC from Ameli et al. (2021) Fig. 2, low-carbon (current) case, by TIAM-UCL region (`inputs/finance/ameli2021_lowcarbon_wacc_by_country.csv`) |
+| Hatton WACC | Luke Hatton's (Imperial College) rates for 2026 by country and group of technologies, from CCG's FinCoRE tool (nominal, US dollars, after tax), made real at 2.33 %: his draft of 26 November 2026, which also gives each country's rent of farmland (the World Bank's farmland value, CWON 2024, times 4 %), turned into `inputs/finance/hatton2026_*` by `python -m model.finance_template tables` (`inputs/README.md`, finance) |
 | Workbook annuity | The legacy model's single annuity-due factor 0.1143 (8 %, 20 years, 2 % O&M) applied to every technology; green-lory annualises per technology with its own lifetime and O&M (`glannuity` in a legacy id) |
 | Nominal compressor, bundled H2 storage | The legacy cost convention: hydrogen-compressor CAPEX nominal only, compression cost bundled into the hydrogen-store cost. The reconciling run uses it |
 | Explicit compressor, DEA tank | The improved convention: the compressor costed explicitly and the store at the DEA 2050 tank-only cost, so compression is not counted twice |
