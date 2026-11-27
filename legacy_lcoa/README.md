@@ -33,7 +33,7 @@ run, `../results/campaigns/keyruns_20260923_v1/`, never inside this directory.
 
 ## The two runs kept
 
-| Run id (`../runs.yaml`) | What it is | Harness options |
+| Run id (`../runs.yaml`) | Description | Harness options |
 |---|---|---|
 | `ll_xcost45_ameli_bflat_wnone_landarch_track_4h` | **Replication**: reproduces the archived table and, as network E, the published network | `--era may2023 --variants stated_4h_mean --enable-tracking 1.0587 --capex-source xcost45`, per-cell Ameli WACC, workbook annuity; capacity by the recovered rule |
 | `ll_way2050_ameli_bflat_wflat_landleg2c_track_4h_glannuity` | **Key run**: the legacy plant as close to the improved green-lory stack as it goes | as above plus `--annuity green_lory`; capacity by the stated method on the centred 2 % land table; water 3.32 USD2018/t added after the solve |

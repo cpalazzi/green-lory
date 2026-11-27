@@ -7,7 +7,7 @@ mechanisms. Everything here except the three transcribed tables is generated, wi
 `model/site_costs.py`, the rest by `model/site_geography.py` from the data of
 `../../data/README.md`.
 
-| File | What it is | Written by |
+| File | Description | Written by |
 |---|---|---|
 | `aurecon2024_location_factors.csv` | Aurecon (2024), *2024 Energy Technology Cost and Technical Parameter Review*, revision 3 (6 December 2024), for AEMO: Table 11-1, the location factors of 77 sites in the NEM states, transcribed by hand on 7 October 2026. Every row passes the table's own arithmetic (installation = (location - 0.6 x equipment) / 0.4 within rounding, O&M = (location + installation) / 2) | hand |
 | `ghd2025_location_factors.csv` | GHD (2025), *2025 Energy Technology Cost and Technical Parameter Review*, draft report Rev C (28 November 2025), for AEMO's draft 2026 Forecasting Assumptions Update: Table 8.3, the factors of 110 sites, transcribed on 7 October 2026. Equipment factors by distance from a major port (1.00, 1.05, 1.10); installation factors from Rawlinsons (2025) regional cost maps, including each capital's price level | hand |

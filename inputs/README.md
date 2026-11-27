@@ -65,7 +65,7 @@ tables outside it, and the table records the result. Tables by country are small
 tables by cell are large and gitignored, and `arc/stage_release.sh` copies the one a run pins
 into its release after checking the hash.
 
-| File | What it is | Used by |
+| File | Description | Used by |
 |---|---|---|
 | `ameli2021_tiam_ucl_regions.csv` | The countries of each of the 16 regions of the TIAM-UCL model, transcribed from Ameli et al. (2021), Supplementary Table 4 (doi:10.1038/s41467-021-24305-3), one row per ISO code, with the table's three catch-alls (Other Africa, Other Latin America, Other Asia) as rows without a code and notes where a name needs reading (Congo, Netherlands Antilles, Yugoslavia) | `model/countries.py` (the region of each sovereign country) |
 | `ameli2021_wacc_by_region.csv` | Ameli et al.'s (2021) weighted average cost of capital of each region, read from the bubble labels of Fig. 2: the low-carbon (current) and the reduced series | `model/countries.py` (the rates of the tables below) |
@@ -154,13 +154,13 @@ port distances, water), the remoteness fit and the site-cost table of the Octobe
 
 ## `weather/`
 
-| File | What it is | Used by |
+| File | Description | Used by |
 |---|---|---|
 | `era5_point_weights_1deg.csv` | For each of the 10,971 cells with at least 1 % water, the land and total area weights of the 25 ERA5 points (0.25 degrees) inside it, from the Global Lakes and Wetlands Database v2 (`python -m model.weather_land weights`) | the land correction of the weather profiles (`arc/jobs/10_weather_land_correction.sh`) |
 
 ## `cells/`: cell and country lists
 
-| File | What it is | Used by |
+| File | Description | Used by |
 |---|---|---|
 | `cell_countries.csv` | Each cell's country for the 54,360 cells of the land tables: the country or territory covering most of the cell in Natural Earth's 1:10m map (`data/README.md`; `assignment` overlap), else the country of the nearest such cell, with the distance (`nearest`: the sea of the land tables' rows; 27 of the 16,885 run cells). A territory keeps its own ISO 3166 code; an area without one takes the code of the country ISO 3166 counts it in (Somaliland Somalia, Northern Cyprus Cyprus, Kosovo Serbia) or, for a dependency, its sovereign's; areas without any code are left out (`python -m model.countries`, 13 November 2026; until then Natural Earth's 1:110m map, with 653 run cells by the nearest rule) | finance tables by country; the results' country column (overlap cells only) |
 | `un_m49_regions.csv` | The UN's standard regions (M49, United Nations Statistics Division): each country's or area's region, sub-region and intermediate region by ISO-alpha3 code, as published on the M49 overview page (248 rows, retrieved 10 Nov 2026; `un_m49_regions_provenance.json`). M49 does not list Taiwan, which `model/results.py` gives the region of its neighbours | the regions of the results notebook (`results.cell_regions`) |

@@ -17,7 +17,7 @@ runs, roles, network names, plant bundles and terms added 6 October 2026.
 
 ## Kinds of run (`runner` in `runs.yaml`)
 
-| Runner | What it is | How it runs |
+| Runner | Description | How it runs |
 |---|---|---|
 | `green_lory` | A global surface: the green-lory plant optimised at every cell, with LCOA, design and capacity per cell | `arc/submit_lory_sequence.sh --scenario <run id>` (smoke, diagnostic, global stages), which calls `model/run_global.py` |
 | `derived` | No new solve: the parent run's LCOA and designs with another land share or capacity rule (`derived_from` names the parent) | post-processing script named in the entry |
