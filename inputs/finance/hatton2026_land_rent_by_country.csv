@@ -1,0 +1,239 @@
+iso3,country,land_rent,land_rent_unit,rate_year,rent_eur2020_per_km2_year,land_cost_usd_per_km2_year,rent_basis
+ABW,Aruba,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+AFG,Afghanistan,,,,0.0,0.0,no rent in the form
+AGO,Angola,8461.455701381698,USD2025 per sqkm per year,2026,6109.753502792957,6978.536011876105,form
+AIA,Anguilla,,,,0.0,0.0,no rent in the form
+ALA,Aland,,,,0.0,0.0,no rent in the form
+ALB,Albania,69029.64077029283,USD2025 per sqkm per year,2026,49844.15263486714,56931.79176293471,form
+AND,Andorra,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+ARE,United Arab Emirates,138038.7469117745,USD2025 per sqkm per year,2026,99673.4778541293,113846.64771107509,form
+ARG,Argentina,7756.864369146775,USD2025 per sqkm per year,2026,5600.990056869945,6397.428438996624,form
+ARM,Armenia,20950.115284075244,USD2025 per sqkm per year,2026,15127.425440505878,17278.484828444052,form
+ASM,American Samoa,,,,0.0,0.0,no rent in the form
+ATA,Antarctica,,,,0.0,0.0,no rent in the form
+ATF,French Southern and Antarctic Lands,,,,0.0,0.0,no rent in the form
+ATG,Antigua and Barbuda,,,,0.0,0.0,no rent in the form
+AUS,Australia,5625.601093463786,USD2025 per sqkm per year,2026,4062.071255717111,4639.681539995061,form
+AUT,Austria,23943.650420530223,USD2025 per sqkm per year,2026,17288.963883909062,19747.385392345397,form
+AZE,Azerbaijan,26631.155378101572,USD2025 per sqkm per year,2026,19229.527471048532,21963.88935932175,form
+BDI,Burundi,,,,0.0,0.0,no rent in the form
+BEL,Belgium,59411.66482908233,USD2025 per sqkm per year,2026,42899.311904093884,48999.42245960842,form
+BEN,Benin,89066.97210282837,USD2025 per sqkm per year,2026,64312.48522633733,73457.4633755816,form
+BFA,Burkina Faso,22013.086899282756,USD2025 per sqkm per year,2026,15894.96412162467,18155.164439863212,form
+BGD,Bangladesh,268482.8075254736,USD2025 per sqkm per year,2026,193863.0693830365,221429.62239702675,form
+BGR,Bulgaria,29895.247729410272,USD2025 per sqkm per year,2026,21586.426848727897,24655.93040090961,form
+BHR,Bahrain,319434.1953424965,USD2025 per sqkm per year,2026,230653.47887916904,263451.4809618714,form
+BHS,The Bahamas,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+BIH,Bosnia and Herzegovina,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+BLM,Saint Barthelemy,,,,0.0,0.0,no rent in the form
+BLR,Belarus,9550.77538425839,USD2025 per sqkm per year,2026,6896.317302569205,7876.946037725336,form
+BLZ,Belize,32740.00088924098,USD2025 per sqkm per year,2026,23640.53446286087,27002.123901341834,form
+BMU,Bermuda,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+BOL,Bolivia,1368.6056450025942,USD2025 per sqkm per year,2026,988.2274904696816,1128.7494867045084,form
+BRA,Brazil,7106.085844796437,USD2025 per sqkm per year,2026,5131.083162711929,5860.702664116914,form
+BRB,Barbados,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+BRN,Brunei,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+BTN,Bhutan,,,,0.0,0.0,no rent in the form
+BWA,Botswana,834.291472186005,USD2025 per sqkm per year,2026,602.4158755220311,688.0770033577619,form
+CAF,Central African Republic,,,,0.0,0.0,no rent in the form
+CAN,Canada,1703.0843283017066,USD2025 per sqkm per year,2026,1229.7441253156958,1404.6088209590864,form
+CHE,Switzerland,35737.28960854218,USD2025 per sqkm per year,2026,25804.783251475576,29474.120210702396,form
+CHL,Chile,19803.94913689076,USD2025 per sqkm per year,2026,14299.814580190245,16333.191014234977,form
+CHN,China,131612.36935267886,USD2025 per sqkm per year,2026,95033.19086479445,108546.53047300476,form
+CIV,Ivory Coast,33148.67226934488,USD2025 per sqkm per year,2026,23935.623332223306,27339.173227572133,form
+CMR,Cameroon,62692.85367208404,USD2025 per sqkm per year,2026,45268.55612569766,51705.563732547365,form
+COD,Democratic Republic of the Congo,24809.19166958275,USD2025 per sqkm per year,2026,17913.944249562566,20461.235466073365,form
+COG,Republic of the Congo,4103.973362780258,USD2025 per sqkm per year,2026,2963.3512853493066,3384.727984720837,form
+COK,Cook Islands,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+COL,Colombia,6353.501925522066,USD2025 per sqkm per year,2026,4587.665765137963,5240.01348627752,form
+COM,Comoros,,,,0.0,0.0,no rent in the form
+CPV,Cabo Verde,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+CRI,Costa Rica,101641.10597762578,USD2025 per sqkm per year,2026,73391.87548699733,83827.90661374641,form
+CUB,Cuba,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+CUW,Curaçao,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+CYM,Cayman Islands,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+CYP,Cyprus,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+CZE,Czechia,45678.628811758805,USD2025 per sqkm per year,2026,32983.114517735994,37673.181469699986,form
+DEU,Germany,29816.140121322485,USD2025 per sqkm per year,2026,21529.305709922784,24590.686864650965,form
+DJI,Djibouti,,,,0.0,0.0,no rent in the form
+DMA,Dominica,,,,0.0,0.0,no rent in the form
+DNK,Denmark,31409.537124215207,USD2025 per sqkm per year,2026,22679.848035420502,25904.831706665158,form
+DOM,Dominican Republic,90629.44878152283,USD2025 per sqkm per year,2026,65440.70094920958,74746.10686138339,form
+DZA,Algeria,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+ECU,Ecuador,19330.941308767106,USD2025 per sqkm per year,2026,13958.270366438104,15943.080579464138,form
+EGY,Egypt,925031.8505502668,USD2025 per sqkm per year,2026,667936.6752663678,762914.5987425443,form
+ERI,Eritrea,,,,0.0,0.0,no rent in the form
+ESH,Western Sahara,,,,0.0,0.0,no rent in the form
+ESP,Spain,26672.953236561036,USD2025 per sqkm per year,2026,19259.708402219778,21998.36189818182,form
+EST,Estonia,27541.493342684033,USD2025 per sqkm per year,2026,19886.85414911941,22714.685261707593,form
+ETH,Ethiopia,33939.10268725239,USD2025 per sqkm per year,2026,24506.3685071624,27991.076083406864,form
+FIN,Finland,34972.15694146036,USD2025 per sqkm per year,2026,25252.304794129148,28843.08152663514,form
+FJI,Fiji,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+FLK,Falkland Islands,,,,0.0,0.0,no rent in the form
+FRA,France,24234.43397871317,USD2025 per sqkm per year,2026,17498.929630449904,19987.20742818136,form
+FRO,Faroe Islands,,,,0.0,0.0,no rent in the form
+FSM,Federated States of Micronesia,,,,0.0,0.0,no rent in the form
+GAB,Gabon,15438.517925302358,USD2025 per sqkm per year,2026,11147.672729249794,12732.8272006582,form
+GBR,United Kingdom,14129.3451579464,USD2025 per sqkm per year,2026,10202.35986779877,11653.094631560285,form
+GEO,Georgia,13069.977571987043,USD2025 per sqkm per year,2026,9437.423543898429,10779.38742214661,form
+GGY,Guernsey,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+GHA,Ghana,62793.10723749928,USD2025 per sqkm per year,2026,45340.94610138035,51788.24727321223,form
+GIB,Gibraltar,,,,0.0,0.0,no rent in the form
+GIN,Guinea,14185.007313450302,USD2025 per sqkm per year,2026,10242.551775853957,11699.001668173287,form
+GMB,Gambia,10244.525969048897,USD2025 per sqkm per year,2026,7397.252982560571,8449.112767668754,form
+GNB,Guinea-Bissau,37163.33329421461,USD2025 per sqkm per year,2026,26834.484961342136,30650.241384905145,form
+GNQ,Equatorial Guinea,,,,0.0,0.0,no rent in the form
+GRC,Greece,39594.73782663825,USD2025 per sqkm per year,2026,28590.126411578207,32655.528026798984,form
+GRD,Grenada,,,,0.0,0.0,no rent in the form
+GRL,Greenland,,,,0.0,0.0,no rent in the form
+GTM,Guatemala,50873.35027122588,USD2025 per sqkm per year,2026,36734.06101596443,41957.49755619051,form
+GUM,Guam,,,,0.0,0.0,no rent in the form
+GUY,Guyana,46575.296405000976,USD2025 per sqkm per year,2026,33630.57024663116,38412.70281342113,form
+HKG,Hong Kong S.A.R.,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+HMD,Heard Island and McDonald Islands,,,,0.0,0.0,no rent in the form
+HND,Honduras,28839.822171858115,USD2025 per sqkm per year,2026,20824.33694070669,23785.474356327417,form
+HRV,Croatia,46411.00247357659,USD2025 per sqkm per year,2026,33511.9387181527,38277.20235611914,form
+HTI,Haiti,31353.91618448534,USD2025 per sqkm per year,2026,22639.68588799146,25858.958662520297,form
+HUN,Hungary,49441.546017560766,USD2025 per sqkm per year,2026,35700.199779449795,40776.62538728844,form
+IDN,Indonesia,104567.87293931852,USD2025 per sqkm per year,2026,75505.20271190273,86241.74051672446,form
+IMN,Isle of Man,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+IND,India,161640.2608745537,USD2025 per sqkm per year,2026,116715.39566287707,133311.85806455553,form
+IOT,British Indian Ocean Territory,,,,0.0,0.0,no rent in the form
+IRL,Ireland,10137.512485701984,USD2025 per sqkm per year,2026,7319.981880778627,8360.854024297825,form
+IRN,Iran,38600.90402429016,USD2025 per sqkm per year,2026,27872.509990789196,31835.869421439456,form
+IRQ,Iraq,30439.206773782753,USD2025 per sqkm per year,2026,21979.202724891613,25104.557435560302,form
+ISL,Iceland,1619.84004901163,USD2025 per sqkm per year,2026,1169.6360251341905,1335.9535893641719,form
+ISR,Israel,332612.78429687803,USD2025 per sqkm per year,2026,240169.32731796108,274320.4449852659,form
+ITA,Italy,50811.38505826691,USD2025 per sqkm per year,2026,36689.31786652437,41906.39210987267,form
+JAM,Jamaica,126745.67114707286,USD2025 per sqkm per year,2026,91519.09973696618,104532.74964316383,form
+JEY,Jersey,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+JOR,Jordan,57395.07280174421,USD2025 per sqkm per year,2026,41443.193638211866,47336.25000079104,form
+JPN,Japan,150284.91882649367,USD2025 per sqkm per year,2026,108516.05700271983,123946.60624427858,form
+KAZ,Kazakhstan,668.9997774418281,USD2025 per sqkm per year,2026,483.06389324067135,551.7536466039219,form
+KEN,Kenya,21781.758573137704,USD2025 per sqkm per year,2026,15727.929145511851,17964.377758287053,form
+KGZ,Kyrgyzstan,8588.90374961619,USD2025 per sqkm per year,2026,6201.779767138662,7083.6480429067105,form
+KHM,Cambodia,81515.3661011275,USD2025 per sqkm per year,2026,58859.70584074413,67229.32057247458,form
+KIR,Kiribati,,,,0.0,0.0,no rent in the form
+KNA,Saint Kitts and Nevis,,,,0.0,0.0,no rent in the form
+KOR,South Korea,276923.30069229665,USD2025 per sqkm per year,2026,199957.68649281774,228390.86968135045,form
+KWT,Kuwait,88753.93974249292,USD2025 per sqkm per year,2026,64086.454313035414,73199.2917705318,form
+LAO,Laos,285326.41560040327,USD2025 per sqkm per year,2026,206025.31392668738,235321.28946580662,form
+LBN,Lebanon,166495.82174893367,USD2025 per sqkm per year,2026,120221.44487086656,137316.4534457243,form
+LBR,Liberia,18608.544511547843,USD2025 per sqkm per year,2026,13436.650149068642,15347.288053665608,form
+LBY,Libya,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+LCA,Saint Lucia,,,,0.0,0.0,no rent in the form
+LIE,Liechtenstein,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+LKA,Sri Lanka,131673.96411431258,USD2025 per sqkm per year,2026,95077.66652287582,108597.33039176268,form
+LSO,Lesotho,,,,0.0,0.0,no rent in the form
+LTU,Lithuania,37472.475759055014,USD2025 per sqkm per year,2026,27057.70710231633,30905.204821437303,form
+LUX,Luxembourg,20500.492609775472,USD2025 per sqkm per year,2026,14802.766917647974,16907.661162269847,form
+LVA,Latvia,29626.70950599186,USD2025 per sqkm per year,2026,21392.52376525533,24434.45507457958,form
+MAC,Macao S.A.R,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+MAF,Saint Martin,,,,0.0,0.0,no rent in the form
+MAR,Morocco,24485.2691934288,USD2025 per sqkm per year,2026,17680.049922964394,20194.08230181024,form
+MCO,Monaco,,,,0.0,0.0,no rent in the form
+MDA,Moldova,6872.542544436106,USD2025 per sqkm per year,2026,4962.44882273691,5668.089195534808,form
+MDG,Madagascar,5075.96911374017,USD2025 per sqkm per year,2026,3665.1991297051486,4186.3757851527025,form
+MDV,Maldives,186100.4310223584,USD2025 per sqkm per year,2026,134377.3223470832,153485.24007554902,form
+MEX,Mexico,14939.299770787364,USD2025 per sqkm per year,2026,10787.202855524903,12321.099952769124,form
+MHL,Marshall Islands,,,,0.0,0.0,no rent in the form
+MKD,North Macedonia,34807.302178438,USD2025 per sqkm per year,2026,25133.268306629314,28707.118526758775,form
+MLI,Mali,11205.214123660176,USD2025 per sqkm per year,2026,8090.9359639380555,9241.434694266192,form
+MLT,Malta,109835.16207564253,USD2025 per sqkm per year,2026,79308.5480683789,90585.90636951012,form
+MMR,Myanmar,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+MNE,Montenegro,17392.268653648804,USD2025 per sqkm per year,2026,12558.415251266399,14344.171666335476,form
+MNG,Mongolia,291.0311518502633,USD2025 per sqkm per year,2026,210.14452621298474,240.02623726236632,form
+MNP,Northern Mariana Islands,,,,0.0,0.0,no rent in the form
+MOZ,Mozambique,6682.571503719769,USD2025 per sqkm per year,2026,4825.276653738101,5511.4116927930445,form
+MRT,Mauritania,,,,0.0,0.0,no rent in the form
+MSR,Montserrat,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+MUS,Mauritius,151839.00462126522,USD2025 per sqkm per year,2026,109638.21392977149,125228.32939772928,form
+MWI,Malawi,82217.37986743147,USD2025 per sqkm per year,2026,59366.60810662543,67808.30231295514,form
+MYS,Malaysia,127720.74837521884,USD2025 per sqkm per year,2026,92223.17261997917,105336.93887384974,form
+NAM,Namibia,1081.14863190874,USD2025 per sqkm per year,2026,780.6637384824454,891.6709994396953,form
+NCL,New Caledonia,,,,0.0,0.0,no rent in the form
+NER,Niger,9769.673560669726,USD2025 per sqkm per year,2026,7054.3768548830885,8057.481026140044,form
+NFK,Norfolk Island,,,,0.0,0.0,no rent in the form
+NGA,Nigeria,62085.62353801029,USD2025 per sqkm per year,2026,44830.09416718941,51204.754237387075,form
+NIC,Nicaragua,15560.802211066766,USD2025 per sqkm per year,2026,11235.97040161882,12833.680448847412,form
+NIU,Niue,,,,0.0,0.0,no rent in the form
+NLD,Netherlands,90972.31318964636,USD2025 per sqkm per year,2026,65688.2726546519,75028.88227305278,form
+NOR,Norway,63338.03927353306,USD2025 per sqkm per year,2026,45734.42454450425,52237.676777034576,form
+NPL,Nepal,,,,0.0,0.0,no rent in the form
+NRU,Nauru,,,,0.0,0.0,no rent in the form
+NZL,New Zealand,81228.98920836298,USD2025 per sqkm per year,2026,58652.92200999013,66993.13290812269,form
+OMN,Oman,46205.24384492212,USD2025 per sqkm per year,2026,33363.366823845405,38107.50413272893,form
+PAK,Pakistan,92244.70299368896,USD2025 per sqkm per year,2026,66607.02568445243,76078.27830867883,form
+PAN,Panama,20340.83840478637,USD2025 per sqkm per year,2026,14687.485591054428,16775.987292160004,form
+PCN,Pitcairn Islands,,,,0.0,0.0,no rent in the form
+PER,Peru,7627.686077423089,USD2025 per sqkm per year,2026,5507.7144376151255,6290.889399786246,form
+PHL,Philippines,139923.4015128374,USD2025 per sqkm per year,2026,101034.32821567153,115401.00555062716,form
+PLW,Palau,,,,0.0,0.0,no rent in the form
+PNG,Papua New Guinea,378426.0544654915,USD2025 per sqkm per year,2026,273249.6621640537,312104.6711251335,form
+POL,Poland,50384.199659740065,USD2025 per sqkm per year,2026,36380.86060135601,41554.073455426435,form
+PRI,Puerto Rico,,,,0.0,0.0,no rent in the form
+PRK,North Korea,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+PRT,Portugal,22345.407155050823,USD2025 per sqkm per year,2026,16134.922223207172,18429.243623658338,form
+PRY,Paraguay,4531.560375749073,USD2025 per sqkm per year,2026,3272.0985437918935,3737.3778683249257,form
+PSE,Palestine,,,,0.0,0.0,no rent in the form
+PYF,French Polynesia,,,,0.0,0.0,no rent in the form
+QAT,Qatar,101899.36019431108,USD2025 per sqkm per year,2026,73578.35280965784,84040.90026577994,form
+ROU,Romania,38449.43671656361,USD2025 per sqkm per year,2026,27763.14016760501,31710.947646877776,form
+RUS,Russia,3828.3921890769457,USD2025 per sqkm per year,2026,2764.3627069345234,3157.4440264097852,form
+RWA,Rwanda,124888.03452887572,USD2025 per sqkm per year,2026,90177.75821897027,103000.67472667496,form
+SAU,Saudi Arabia,2395.9719776701663,USD2025 per sqkm per year,2026,1730.0567065278913,1976.0638499693314,form
+SDN,Sudan,6391.192250253422,USD2025 per sqkm per year,2026,4614.880774194998,5271.098360762429,form
+SEN,Senegal,30485.3306880775,USD2025 per sqkm per year,2026,22012.50736618151,25142.597863623057,form
+SGP,Singapore,2939953.792765311,USD2025 per sqkm per year,2026,2122849.0247209077,2424709.664640122,form
+SGS,South Georgia and the Islands,,,,0.0,0.0,no rent in the form
+SHN,Saint Helena,,,,0.0,0.0,no rent in the form
+SLB,Solomon Islands,257527.52101586317,USD2025 per sqkm per year,2026,185952.59836145295,212394.31403805813,form
+SLE,Sierra Leone,23437.161714734128,USD2025 per sqkm per year,2026,16923.244171654653,19329.661799887257,form
+SLV,El Salvador,40691.755714471015,USD2025 per sqkm per year,2026,29382.248845276972,33560.28710207998,form
+SMR,San Marino,,,,0.0,0.0,no rent in the form
+SOM,Somalia,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+SPM,Saint Pierre and Miquelon,,,,0.0,0.0,no rent in the form
+SRB,Republic of Serbia,61387.62197867546,USD2025 per sqkm per year,2026,44326.088990940065,50629.08154109578,form
+SSD,South Sudan,,,,0.0,0.0,no rent in the form
+STP,São Tomé and Principe,,,,0.0,0.0,no rent in the form
+SUR,Suriname,85759.87844177554,USD2025 per sqkm per year,2026,61924.535942813636,70729.95725573797,form
+SVK,Slovakia,37216.29406675219,USD2025 per sqkm per year,2026,26872.726284932505,30693.92047174477,form
+SVN,Slovenia,41953.906964248534,USD2025 per sqkm per year,2026,30293.60893407629,34601.2389500662,form
+SWE,Sweden,38215.55663730475,USD2025 per sqkm per year,2026,27594.262650081404,31518.05642187238,form
+SWZ,eSwatini,21619.889104945763,USD2025 per sqkm per year,2026,15611.048246387194,17830.876862830468,form
+SXM,Sint Maarten,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+SYC,Seychelles,,,,0.0,0.0,no rent in the form
+SYR,Syria,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+TCA,Turks and Caicos Islands,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+TCD,Chad,,,,0.0,0.0,no rent in the form
+TGO,Togo,29049.08693859906,USD2025 per sqkm per year,2026,20975.440508074873,23958.064246561087,form
+THA,Thailand,100264.43063994464,USD2025 per sqkm per year,2026,72397.8211228963,82692.50169528768,form
+TJK,Tajikistan,22702.319078338947,USD2025 per sqkm per year,2026,16392.637201628924,18723.604641151753,form
+TKM,Turkmenistan,,,,0.0,0.0,no rent in the form
+TLS,East Timor,,,,0.0,0.0,no rent in the form
+TON,Tonga,,,,0.0,0.0,no rent in the form
+TTO,Trinidad and Tobago,107302.3648318709,USD2025 per sqkm per year,2026,77479.69410067792,88496.99668301792,form
+TUN,Tunisia,39623.98429947877,USD2025 per sqkm per year,2026,28611.244378295505,32679.648883911614,form
+TUR,Turkey,55689.692305041055,USD2025 per sqkm per year,2026,40211.79152124215,45929.7474283967,form
+TUV,Tuvalu,,,,0.0,0.0,no rent in the form
+TWN,Taiwan,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+TZA,United Republic of Tanzania,22042.372023989097,USD2025 per sqkm per year,2026,15916.109997649888,18179.317174875712,form
+UGA,Uganda,28917.765987765953,USD2025 per sqkm per year,2026,20880.617741442453,23849.758061804605,form
+UKR,Ukraine,11301.9148681039,USD2025 per sqkm per year,2026,8160.760558303214,9321.188066651697,form
+UMI,United States Minor Outlying Islands,,,,0.0,0.0,no rent in the form
+URY,Uruguay,2787.918298549682,USD2025 per sqkm per year,2026,2013.0689317776666,2299.319281600724,form
+USA,United States of America,1790.2778850428715,USD2025 per sqkm per year,2026,1292.7038756850461,1476.521195991957,form
+UZB,Uzbekistan,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+VAT,Vatican,,,,0.0,0.0,no rent in the form
+VCT,Saint Vincent and the Grenadines,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+VEN,Venezuela,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+VGB,British Virgin Islands,,,,0.0,0.0,no rent in the form
+VIR,United States Virgin Islands,,,,0.0,0.0,no rent in the form
+VNM,Vietnam,291625.73062550655,USD2025 per sqkm per year,2026,210573.85301949814,240516.6126234587,form
+VUT,Vanuatu,,,,0.0,0.0,no rent in the form
+WLF,Wallis and Futuna,,,,0.0,0.0,no rent in the form
+WSM,Samoa,,,,0.0,0.0,no rent in the form
+YEM,Yemen,32140.65287718571,USD2025 per sqkm per year,2026,0.0,0.0,"repeated rent, a fill: none until flagged"
+ZAF,South Africa,8190.090162006501,USD2025 per sqkm per year,2026,5913.808902567233,6754.728873276684,form
+ZMB,Zambia,7008.728800902924,USD2025 per sqkm per year,2026,5060.784674964386,5780.4080126056215,form
+ZWE,Zimbabwe,6082.058638206296,USD2025 per sqkm per year,2026,4391.6650255469785,5016.142225519657,form

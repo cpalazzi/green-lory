@@ -190,6 +190,12 @@ et al. 2016, *Nature* 540, 418, doi:10.1038/nature20584; version 1.4, 1984-2021)
 `storage.googleapis.com/global-surface-water/downloads2021/occurrence/`, cell by cell; nothing
 is stored here, and the result per cell is `../inputs/site_costs/gsw_permanent_water.csv`.
 
+## Cost of capital and land rent from collaborators
+
+| File | Description | SHA-256 |
+|---|---|---|
+| `CoC_LandCost_Extract_For_Carlo.csv` | Luke Hatton's (Imperial College) draft of 26 November 2026, in the columns of the form for rates and rents (`../inputs/finance/wacc_by_country_and_technology_form.xlsx`, headings as in its sheet Rates), with three columns of his own: weighted average costs of capital for 2026 by country and group of technologies from CCG's FinCoRE tool (nominal, in US dollars, after tax; his public dataset of 2015-2030 rates is Hatton et al. 2025, doi:10.5281/zenodo.15227849), and the rent of farmland by country, the World Bank's farmland value of 2025 (CWON 2024) times 4 %, in USD2025 per km² a year; 176 rows, 36 of them with the median rent. Luke agreed on 27 November 2026 to publish his values with the paper's data. `python -m model.finance_template tables` turns it into the `hatton2026_*` tables of `../inputs/finance/` | `32d3b9404c953cc1a0600ad0d2fa28c426699f55477b9f8ccafd7eef95f8da83` |
+
 ## Other inputs referenced by scripts
 
 `port_locations.csv`, `travel_time_by_cell.csv` and `single_site_weather_data.csv` on ARC under

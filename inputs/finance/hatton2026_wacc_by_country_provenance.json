@@ -1,0 +1,36 @@
+{
+  "written_by": "python -m model.finance_template tables --form data/CoC_LandCost_Extract_For_Carlo.csv --name hatton2026 --nominal USD --drop RAK SHJ --repeated-rents-are-fills",
+  "nominal_currency": "USD",
+  "expected_inflation": 0.0233,
+  "dropped": [
+    "RAK",
+    "SHJ"
+  ],
+  "form_rows": 176,
+  "rate_years": [
+    "2026"
+  ],
+  "path": "inputs/finance/hatton2026_wacc_by_country.csv",
+  "rows": 3332,
+  "sha256": "94810778de3a0a3c0643a8f0018263845fd79816c4e08ff15e23cd643a6f8392",
+  "inputs": {
+    "form": {
+      "path": "data/CoC_LandCost_Extract_For_Carlo.csv",
+      "sha256": "32d3b9404c953cc1a0600ad0d2fa28c426699f55477b9f8ccafd7eef95f8da83"
+    },
+    "ameli_lowcarbon": {
+      "path": "inputs/finance/ameli2021_lowcarbon_wacc_by_country.csv",
+      "sha256": "3ba3673913295f9cd9d944093bb75bf04ae29538b23d1447b2c4a905a62c3de3"
+    },
+    "ameli_reduced": {
+      "path": "inputs/finance/ameli2021_reduced_wacc_by_country.csv",
+      "sha256": "7dd9f2bbd3521aad9fc6dd4fc2e3d9314dcc8190984024434f0e7308b87364c6"
+    }
+  },
+  "site": "land",
+  "countries_by_basis": {
+    "form": 174,
+    "median of the region's countries in the form": 63,
+    "highest rate (no region)": 1
+  }
+}
