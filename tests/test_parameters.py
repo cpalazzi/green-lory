@@ -9,7 +9,7 @@ from model import parameters
 
 READERS = ("model.config", "model.plant", "model.land_table", "model.weather", "model.weather_land", "model.site_geography",
            "model.site_costs", "model.weather_profiles", "model.sea_cells", "model.protected_areas",
-           "model.finance_template")
+           "model.finance_template", "model.land_rent")
 
 
 def test_the_model_reads_every_value_in_the_file():

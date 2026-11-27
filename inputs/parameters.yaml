@@ -277,6 +277,34 @@ site_costs:
     # district-heating transmission line 113)
     materials_share: 0.30
 
+# Land rent, a sensitivity (model/land_rent.py; decided 27 November 2026): no case pays one. A rent
+# does not change the plant's design, so the sensitivity adds it to a run's results after the
+# solve: every plant pays the US rent of each land-cover class its PV and wind take up (the IGBP
+# classes of MODIS MCD12C1, as land.*_class_availability), in US dollars of the price year per
+# acre a year
+land_rent:
+  price_year: 2025
+  classes:
+    cropland: [12, 14]  # croplands, and cropland and natural vegetation mosaics: wind only
+    rangeland: [6, 7, 8, 9, 10]  # shrublands, savannas and grasslands
+    barren: [16]
+    urban: [13]  # rooftop PV
+  # The US averages of USDA NASS's cash rents for 2025 (Land Values and Cash Rents, August 2025):
+  # cropland 161, pasture 15.50. Barren land pays the pasture rent, as the US Bureau of Land
+  # Management charges solar and wind on its desert land at the pasture rent of the state (43 CFR
+  # 2806.52(a); 1.96 USD/acre in Arizona to 13.00 in California in 2025, BLM IM 2026-003, att. 1);
+  # urban land, for rooftop PV, the cropland rent
+  usd_per_acre:
+    cropland: 161.0
+    rangeland: 15.50
+    barren: 15.50
+    urban: 161.0
+  # Wind pays on this share of its spacing area (land.wind_land_use_km2_per_gw), PV on all of its
+  # land: the Bureau's encumbrance factors, "100 percent for solar energy" and "for wind energy an
+  # amount determined by the Secretary, but not less than 10 percent" (43 CFR 2806.52(a)(1)(ii), as
+  # amended on 1 August 2025, 90 FR 36114)
+  wind_rent_share: 0.10
+
 # Currency. The model works in euros of 2020. A cost stated in another currency or price year
 # is converted at the ECB's annual average rate of its price year, then brought to 2020 with the
 # euro-area HICP: the rule green-caribou uses, shared since 30 October 2026

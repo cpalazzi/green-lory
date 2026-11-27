@@ -74,7 +74,7 @@ The four networks of 28 September (key runs) have no letter; their ids are
 | `site_costs_csv`, `site_costs_csv_sha256` | Optional site-cost table of the run's land table (`green-lory site-costs`): equipment and build multipliers and the water price per cell (`--site-costs-csv`); runs without it are flat |
 | `weather_land_correction`, `weather_land_correction_sha256` | Optional factors that rescale Salmon's profiles of cells with water to their land (`model/weather_land.py`, `--weather-land-correction`); runs before October 2026 and the runs on the ERA5 profiles have none |
 | `time_step_h`, `temporal_accounting`, `ramp_limit_basis` | Weather step and the matching accounting options, see [Run options](#run-options) |
-| `site_costs_in_headline` | Whether water (and land rent, zero so far) enters the headline LCOA; false passes `--exclude-site-costs` |
+| `site_costs_in_headline` | Whether water (and land rent, zero in every run) enters the headline LCOA; false passes `--exclude-site-costs` |
 | `water_eur2020_per_m3` | Flat water price |
 | `cost_scope` | Label of the active cost mechanisms (build, finance, water, land rent), recorded in the manifest and checked by the QA gate: `flat_<finance>_uniform_baseline_water_no_land_rent`, or `site_costs_<finance>_no_land_rent` for the costs of a site-cost table (`arc/manifest.py`) |
 | `land_share` | Share of suitable land open to ammonia (0.20 or 0.02) |
@@ -181,6 +181,7 @@ efficiencies and the tracking flag; the September reports name them.
 | Ameli reduced WACC | Country WACC from Ameli et al. (2021) Fig. 2, reduced case, by TIAM-UCL region (`inputs/finance/ameli2021_reduced_wacc_by_country.csv`) |
 | Ameli low-carbon WACC | Country WACC from Ameli et al. (2021) Fig. 2, low-carbon (current) case, by TIAM-UCL region (`inputs/finance/ameli2021_lowcarbon_wacc_by_country.csv`) |
 | Hatton WACC | Luke Hatton's (Imperial College) rates for 2026 by country and group of technologies, from CCG's FinCoRE tool (nominal, US dollars, after tax), made real at 2.33 %: his draft of 26 November 2026, which also gives each country's rent of farmland (the World Bank's farmland value, CWON 2024, times 4 %), turned into `inputs/finance/hatton2026_*` by `python -m model.finance_template tables` (`inputs/README.md`, finance) |
+| Land rent sensitivity | No case pays a land rent. The sensitivity adds one to a run's results after the solve, which it does not change: the US rent of each land-cover class the plant's PV and wind take up (USDA's cash rents of cropland and pasture, the pasture rent on barren land as the US Bureau of Land Management charges), on all of PV's land and a tenth of wind's spacing area (`model/land_rent.py`, `rent_per_tonne`) |
 | Workbook annuity | The legacy model's single annuity-due factor 0.1143 (8 %, 20 years, 2 % O&M) applied to every technology; green-lory annualises per technology with its own lifetime and O&M (`glannuity` in a legacy id) |
 | Nominal compressor, bundled H2 storage | The legacy cost convention: hydrogen-compressor CAPEX nominal only, compression cost bundled into the hydrogen-store cost. The reconciling run uses it |
 | Explicit compressor, DEA tank | The improved convention: the compressor costed explicitly and the store at the DEA 2050 tank-only cost, so compression is not counted twice |
@@ -203,9 +204,10 @@ efficiencies and the tracking flag; the September reports name them.
 
 | Column | Meaning |
 |---|---|
-| `lcoa_eur_per_t` | Headline levelised cost of ammonia at the plant gate (EUR2020/t); includes water when `site_costs_in_headline` is true, never land rent so far. |
+| `lcoa_eur_per_t` | Headline levelised cost of ammonia at the plant gate (EUR2020/t); includes water when `site_costs_in_headline` is true, never a land rent (a sensitivity: `land_rent.rent_per_tonne`). |
 | `lcoa_plant_eur_per_t` | The same without site costs. |
 | `water_cost_usd_per_m3`, `water_cost_pct` | Water price applied (USD2020, the currency of the spatial input files; the manifest records the EUR value) and its share of the headline. |
+| `land_used_km2`, `solar_land_used_km2`, `wind_land_used_km2` | The land the plant's PV and wind take up (wind: its spacing area), from which the land rent sensitivity charges its rent. |
 | `build_cost_multiplier`, `equipment_cost_multiplier` | Capacity-weighted multipliers on the build and equipment shares of CAPEX (1.0 in flat runs). |
 | `interest_rate_<tech>` | WACC used per technology after overrides. |
 | `annual_ammonia_production_t` | Reference-design production (1 Mt/yr). |
