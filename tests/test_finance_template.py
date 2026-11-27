@@ -132,3 +132,104 @@ def test_a_csv_with_the_workbooks_headings_and_no_source_or_notes_reads_back(tmp
     assert list(back.columns) == [*form.FORM_COLUMNS, "Risk free rate"]
     assert back[list(row)].to_dict(orient="records") == [row]
     assert back[["source", "notes", "battery_pct"]].isna().all().all()
+
+
+# --- a filled form as finance tables and land rents --------------------------------------------
+
+REGIONS = pd.DataFrame({
+    "iso3": ["CHL", "PER", "BOL", "AUS", "ATA"],
+    "country": ["Chile", "Peru", "Bolivia", "Australia", "Antarctica"],
+    "sovereign_iso3": ["CHL", "PER", "BOL", "AUS", "ATA"],
+    "ameli_region": ["CSA", "CSA", "CSA", "AUS", None],
+    "ameli_reduced_pct": [5.1, 5.1, 5.1, 5.1, 5.1],
+    "ameli_lowcarbon_pct": [9.2, 9.2, 9.2, 6.1, 11.8],
+})
+
+
+def _filled(*rows):
+    frame = pd.DataFrame([{**{column: None for column in form.FORM_COLUMNS}, **row} for row in rows], columns=list(form.FORM_COLUMNS))
+    numbers = [*form.RATE_COLUMNS, form.LAND_COLUMN, "latitude", "longitude"]
+    frame[numbers] = frame[numbers].astype(float)
+    return frame
+
+
+CHILE = {"iso3": "CHL", "solar_pct": 5.0, "onshore_wind_pct": 6.0, "offshore_wind_pct": 7.0, "battery_pct": 8.0,
+         "hydrogen_pct": 9.0, "ammonia_pct": 10.0}
+PERU = {"iso3": "PER", "solar_pct": 7.0, "all_pct": 8.0}
+
+
+def _rates(table, iso3):
+    return table[table["iso3"] == iso3].set_index("tech")["interest_rate"].mul(100).round(6).to_dict()
+
+
+def test_each_technology_takes_its_groups_rate_and_the_gaps_are_filled_by_region():
+    land = form.finance_table(_filled(CHILE, PERU), REGIONS, site="land")
+    assert len(land) == len(REGIONS) * 14 and set(land["tech"]) == {"all", *(t for techs in form.TECHNOLOGY_GROUPS.values() for t in techs)}
+    chile, peru, bolivia = _rates(land, "CHL"), _rates(land, "PER"), _rates(land, "BOL")
+    assert (chile["solar_tracking"], chile["wind"], chile["battery_pcs_charge"], chile["hydrogen_fuel_cell"], chile["ammonia"]) == (
+        5.0, 6.0, 8.0, 9.0, 10.0)
+    assert chile["all"] == pytest.approx((5.0 + 6.0 + 8.0 + 9.0 + 10.0) / 5)  # no Whole plant: the mean of the groups
+    assert (peru["solar"], peru["wind"], peru["electrolysis"], peru["all"]) == (7.0, 8.0, 8.0, 8.0)  # blank groups: Whole plant
+    # Bolivia: the median of its region's countries in the form
+    assert (bolivia["solar"], bolivia["wind"], bolivia["ammonia"]) == (6.0, 7.0, 9.0)
+    # Australia's region has no country in the form: Ameli et al.'s current rate; Antarctica the highest
+    assert set(_rates(land, "AUS").values()) == {6.1}
+    assert (_rates(land, "ATA")["solar"], _rates(land, "ATA")["ammonia"]) == (7.0, 10.0)
+    basis = land[land["tech"] == "solar"].set_index("iso3")["rate_basis"]
+    assert basis.to_dict() == {"CHL": "form", "PER": "form", "BOL": "median of the region's countries in the form",
+                               "AUS": "Ameli et al.'s current rate of the region", "ATA": "highest rate (no region)"}
+    # the sea plants' wind takes the offshore rate
+    sea = form.finance_table(_filled(CHILE, PERU), REGIONS, site="sea")
+    assert (_rates(sea, "CHL")["wind"], _rates(sea, "PER")["wind"], _rates(sea, "BOL")["wind"]) == (7.0, 8.0, 7.5)
+
+
+def test_a_finance_table_from_the_form_gives_every_technology_a_rate(tmp_path):
+    path = tmp_path / "rates_by_country.csv"
+    form.finance_table(_filled(CHILE, PERU), REGIONS).to_csv(path, index=False)
+    table, key = technology.load_finance_table(path)
+    costed = set(technology.costed_technologies(technology.load_tech_inputs(DEFAULT_TECH_YAML)))
+    named = set(table["tech"]) - {"all"}
+    assert key == "country" and named == costed - set(form.PENALTY_COMPONENTS)
+
+
+def test_rows_for_parts_of_a_country_are_dropped_and_others_refused():
+    rows = _filled(CHILE, {**PERU, "iso3": "LIM"})
+    with pytest.raises(ValueError, match="LIM"):
+        form.finance_table(rows, REGIONS)
+    assert set(form.finance_table(rows, REGIONS, drop=("LIM",))["rate_basis"]) >= {"form"}
+    with pytest.raises(ValueError, match="twice"):
+        form.finance_table(_filled(CHILE, CHILE), REGIONS)
+    with pytest.raises(NotImplementedError, match="boundaries"):
+        form.finance_table(_filled(CHILE, {**PERU, "region": "Arequipa"}), REGIONS)
+
+
+def test_a_rent_is_read_in_its_currency_year_and_area():
+    from model.parameters import eur2020_per
+
+    assert form.rent_per_km2_eur2020(100.0, "EUR2020 per hectare a year", "2026") == pytest.approx(10_000.0)
+    assert form.rent_per_km2_eur2020(1_000.0, "USD2025 per sqkm per year", "2026") == pytest.approx(1_000.0 * eur2020_per("USD", 2025))
+    assert form.rent_per_km2_eur2020(10.0, "EUR2020 per acre a year", "2026") == pytest.approx(10.0 * 247.105381)
+    # a blank unit: euros per hectare a year of the row's year
+    assert form.rent_per_km2_eur2020(30.0, None, "2018") == pytest.approx(3_000.0 * eur2020_per("EUR", 2018))
+    with pytest.raises(NotImplementedError, match="MW"):
+        form.rent_per_km2_eur2020(500.0, "USD2024 per MW of wind a year", "2024")
+    with pytest.raises(ValueError, match="not understood"):
+        form.rent_per_km2_eur2020(500.0, "USD per hectare", "2024")
+
+
+def test_land_rents_are_in_the_site_cost_tables_dollars_and_repeated_rents_are_fills():
+    from model.parameters import eur2020_per
+
+    unit = {form.LAND_UNIT_COLUMN: "USD2025 per sqkm per year", "rate_year": "2026"}
+    rows = _filled({**CHILE, form.LAND_COLUMN: 19_804.0, **unit}, {**PERU, form.LAND_COLUMN: 32_140.0, **unit},
+                   {"iso3": "BOL", "solar_pct": 9.0, form.LAND_COLUMN: 32_140.0, **unit})
+    rents = form.land_rents(rows, REGIONS, repeated_rents_are_fills=True).set_index("iso3")
+    usd2020 = 19_804.0 * eur2020_per("USD", 2025) / eur2020_per("USD", 2020)
+    assert rents.loc["CHL", form.RENT_COLUMN] == pytest.approx(usd2020)
+    assert rents.loc[["PER", "BOL", "AUS"], form.RENT_COLUMN].tolist() == [0.0, 0.0, 0.0]
+    assert rents["rent_basis"].to_dict() == {"CHL": "form", "PER": "repeated rent, a fill: none until flagged",
+                                             "BOL": "repeated rent, a fill: none until flagged", "AUS": "no rent in the form",
+                                             "ATA": "no rent in the form"}
+    assert rents.loc["PER", form.LAND_COLUMN] == 32_140.0  # the value as sent stays in the table
+    paid = form.land_rents(rows, REGIONS).set_index("iso3")
+    assert paid.loc["PER", form.RENT_COLUMN] == pytest.approx(32_140.0 / 19_804.0 * usd2020)

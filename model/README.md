@@ -10,6 +10,7 @@ a run uses them:
 | `config.py` | Paths (data, inputs, plant bundle), the default YAML and bundle, the slope classes, physical constants |
 | `technology.py` | The technology YAML (with `extends:`): every technology's values onto the plant bundle's network (link efficiencies from each link's recipe, minimum loads, ramp limits, standing losses), annualised costs, and the per-cell override table (interest rates, build-cost multipliers, water and land prices) |
 | `countries.py` | Each cell's country, one assignment for finance tables by country, results and supplier tables (`inputs/cells/cell_countries.csv`, `python -m model.countries`) |
+| `finance_template.py` | The form for rates of the cost of capital by place and technology and for land rents (`python -m model.finance_template`), and a filled form as finance tables and land rents (`python -m model.finance_template tables`; `../inputs/README.md`, finance) |
 | `weather.py` | Hourly PV and wind profiles of a cell from the NetCDF stack, and block averages for coarser steps |
 | `weather_land.py` | The land correction of the profiles of cells with water: point weights from the lakes database, factors from ERA5 at 0.25 degrees (an ARC job) |
 | `plant.py` | One plant at one cell: the PyPSA network from the plant bundle, its constraints (Haber-Bosch ramps, battery coupling, land in the solve), the Gurobi solve and its acceptance check, the plant results |

@@ -15,36 +15,44 @@ writes the form to send, the workbook inputs/finance/wacc_by_country_and_technol
 and its share of the plants' cost; technology_table), the sheet of rates, and a sheet of the
 countries whose rates the runs use (country_table). A land cell takes the rate of its country or
 territory (inputs/cells/cell_countries.csv), and a sea plant that of the sovereign country of the
-exclusive economic zone that holds its cell (eez_iso3; international waters take the highest rate
-of the table). The countries come in the order of their potential among the lowest-cost
+exclusive economic zone that holds its cell (eez_iso3; international waters take a high rate of
+the table, offshore.international_waters_rate_quantile in inputs/parameters.yaml). The countries come in the order of their potential among the lowest-cost
 2,000 Mt/yr of `site` (SITE_RUN), so that the rates that matter most come first, with their land
 and sea cells and their region and rates in Ameli et al.'s two series (REFERENCE_COLUMNS).
 
 read_form reads a filled form back from the workbook, or from a CSV with its columns (FORM_COLUMNS),
-without the examples. A filled form becomes a
-finance table by country for the land plants (onshore wind as their `wind`) and one by cell for the
-sea plants (offshore wind as their `wind`; the sea plants have no PV), with all_pct for every
-technology whose group is left blank and for the model's penalty components (PENALTY_COMPONENTS).
-The land rent, in any currency and unit (LAND_DEFAULT_UNIT where the unit is blank), becomes the
-site-cost table's land_cost_usd_per_km2_year: in 2020 euros by the model's currency rule
-(model.parameters.eur2020_per, which needs the rates of the rent's currency and price year), per
-km2, then in the table's 2020 dollars. The model charges it on the land that the plant's wind and
-PV take up (land_used_km2). Values for regions or sites also need the regions' boundaries and a
-rule for the cells near a site.
+without the examples, and real_rates turns nominal rates into real ones.
+
+    python -m model.finance_template tables --form <filled form> --name <name> [--nominal <currency>] ...
+
+turns a filled form into a finance table by country for the land plants (onshore wind as their
+`wind`) and one by cell for the sea plants (offshore wind as their `wind`; the sea plants have no
+PV), and a land rent table by country (write_tables; finance_table_paths names them). The gap rules
+are finance_table's: all_pct for a group left blank, the median of the region's countries in the
+form for a country without a rate, and for the penalty components (PENALTY_COMPONENTS) all_pct or
+the mean of the country's group rates. The land rent, in any currency and unit (LAND_DEFAULT_UNIT
+where the unit is blank), is stated as the site-cost table's land_cost_usd_per_km2_year
+(land_rents): in 2020 euros by the model's currency rule (model.parameters.eur2020_per, which needs
+the rates of the rent's currency and price year), per km2, then in the table's 2020 dollars. No
+case pays a rent; the land rent sensitivity (model/land_rent.py) uses US rents by land-cover class.
+Rows for regions or sites are refused: they need the regions' boundaries and a rule for the cells
+near a site.
 """
 from __future__ import annotations
 
 import argparse
 import json
+import re
 from collections.abc import Mapping
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 from . import results, technology
-from .config import DEFAULT_TECH_YAML, FINANCE_DIR, repo_path
+from .config import DEFAULT_TECH_YAML, FINANCE_DIR, SITE_COSTS_DIR, repo_path
 from .countries import CELL_COUNTRIES_CSV, FINANCE_TABLES, _sha256, cell_countries
-from .parameters import parameter
+from .parameters import MODEL_PRICE_YEAR, eur2020_per, parameter
 
 FORM_XLSX = FINANCE_DIR / "wacc_by_country_and_technology_form.xlsx"
 PROVENANCE_JSON = FORM_XLSX.with_name(FORM_XLSX.stem + "_provenance.json")
@@ -263,7 +271,8 @@ def _readme(countries: pd.DataFrame, plants: Mapping[str, int]) -> list[tuple[st
                  "country have values, the rest of the country takes the country's own. A country without a rate takes "
                  "the form's rates for the same technology in its world region (as Ameli et al. (2021) group countries; "
                  "sheet Countries), or else Ameli et al.'s rate for that region. A plant at sea takes the rate of the "
-                 "country whose exclusive economic zone holds it, and a plant in international waters the highest rate. "
+                 "country whose exclusive economic zone holds it, and a plant in international waters a high rate: the "
+                 "90th percentile of the countries' rates. "
                  "A country without a land rent pays none."),
     ]
 
@@ -450,9 +459,208 @@ def real_rates(form: pd.DataFrame, currency: str = "USD") -> pd.DataFrame:
     return real
 
 
+# ---------------------------------------------------------------------------------------------
+# A filled form as finance tables and land rents
+# ---------------------------------------------------------------------------------------------
+
+# The form's wind rate for each kind of plant: onshore wind is the land plants' `wind` and
+# offshore wind the sea plants'
+WIND_COLUMNS = {"land": "onshore_wind_pct", "sea": "offshore_wind_pct"}
+# A region none of whose countries has a rate in the form takes Ameli et al.'s current rate for
+# low-carbon investment there, the series that, like a form, gives current rates
+FALLBACK_COLUMN = "ameli_lowcarbon_pct"
+# km2 in each unit of area a rent may be paid per
+KM2_PER_AREA_UNIT = {"sqkm": 1.0, "sq km": 1.0, "km2": 1.0, "km²": 1.0, "square kilometre": 1.0, "square kilometer": 1.0,
+                     "hectare": 0.01, "ha": 0.01, "acre": 0.0040468564224}
+RENT_UNIT_PATTERN = re.compile(r"^\s*(?P<currency>[A-Za-z]{3})\s*(?P<year>\d{4})?\s+per\s+(?P<area>.+?)\s+(?:a|per)\s+year\s*$",
+                               re.IGNORECASE)
+# The site-cost table's column for the rent, in its currency (2020 dollars) per km2 a year
+RENT_COLUMN = "land_cost_usd_per_km2_year"
+SEA_CELLS_CSV = SITE_COSTS_DIR / "site_costs_sea_20pct.csv"
+
+
+def finance_table_paths(name: str) -> dict[str, Path]:
+    """The tables a filled form becomes (write_tables), by kind: the finance table by country of
+    the land plants, the finance table by cell of the sea plants (gitignored, as other tables by
+    cell) and the land rents by country."""
+    return {"land": FINANCE_DIR / f"{name}_wacc_by_country.csv", "sea": FINANCE_DIR / f"{name}_wacc_sea_cells.csv",
+            "rents": FINANCE_DIR / f"{name}_land_rent_by_country.csv"}
+
+
+def country_rows(form: pd.DataFrame, codes, *, drop=()) -> pd.DataFrame:
+    """The form's rows of whole countries, indexed by iso3, without the codes in drop (parts of a
+    country whose own row the form also gives, such as an emirate). Rows for a region or a site
+    are refused, since they need the regions' boundaries and a rule for the cells near a site; so
+    are codes that are not a country or territory of codes and countries given twice."""
+    rows = form[~form["iso3"].isin(set(drop))]
+    local = rows[rows[["region", "latitude", "longitude"]].notna().any(axis=1)]
+    if len(local):
+        raise NotImplementedError(f"Rows for regions or sites ({sorted(set(local['iso3']))}) need the regions' boundaries "
+                                  "and a rule for the cells near a site")
+    unknown = sorted(set(rows["iso3"]) - set(codes))
+    if unknown:
+        raise ValueError(f"Codes that are not a country or territory of the map: {unknown}; drop them if another row "
+                         "covers them")
+    twice = sorted(set(rows.loc[rows["iso3"].duplicated(), "iso3"]))
+    if twice:
+        raise ValueError(f"Countries given twice: {twice}")
+    return rows.set_index("iso3")
+
+
+def finance_table(form: pd.DataFrame, reference: pd.DataFrame, *, site: str = "land", drop=()) -> pd.DataFrame:
+    """A finance table by country (inputs/README.md, finance) for the land or the sea plants (site)
+    from a filled form of real rates (real_rates turns nominal ones), with a row for each
+    technology of every code of reference (reference_rates, which gives each code its region).
+
+    Each technology of a group (TECHNOLOGY_GROUPS; the site's wind from WIND_COLUMNS) takes the
+    country's rate for the group, or else its Whole plant rate (all_pct). A country without
+    either takes the median of the group's rates of the form's countries in its region
+    (ameli_region), or, where none of them has one, Ameli et al.'s current rate of the region
+    (FALLBACK_COLUMN); Antarctica, which has no region, takes the group's highest rate. The
+    penalty components, and any technology the table does not name, take the row "all": the
+    country's all_pct, or else the mean of its group rates; they are never built, so their rate
+    does not change the results. Columns: iso3, country, tech, interest_rate (a fraction),
+    rate_group (the form's column), rate_basis, ameli_region and sovereign_iso3."""
+    if site not in WIND_COLUMNS:
+        raise ValueError(f"site must be one of {sorted(WIND_COLUMNS)}")
+    rows = country_rows(form, reference["iso3"], drop=drop)
+    groups = [group for group in TECHNOLOGY_GROUPS if group not in WIND_COLUMNS.values() or group == WIND_COLUMNS[site]]
+    codes = reference.set_index("iso3")
+    region = codes["ameli_region"].replace("", np.nan)
+    rates, basis = pd.DataFrame(index=codes.index), pd.DataFrame(index=codes.index)
+    for group in groups:
+        own = rows[group].fillna(rows[ALL_COLUMN]).astype(float)
+        stated = pd.Series(np.where(rows[group].notna(), "form", "form, Whole plant"), index=rows.index)
+        regional = own.dropna().groupby(region.reindex(own.dropna().index)).median()
+        rate = own.reindex(codes.index)
+        kind = stated.where(own.notna()).reindex(codes.index)
+        for value, label in ((region.map(regional), "median of the region's countries in the form"),
+                             (codes[FALLBACK_COLUMN].where(region.notna()), "Ameli et al.'s current rate of the region")):
+            fill = rate.isna() & value.notna()
+            rate, kind = rate.where(~fill, value), kind.where(~fill, label)
+        highest = rate.isna()
+        rates[group], basis[group] = rate.where(~highest, rate.max()), kind.where(~highest, "highest rate (no region)")
+    whole = rows[ALL_COLUMN].astype(float).reindex(codes.index)
+    rates[ALL_COLUMN] = whole.fillna(rates[groups].mean(axis=1))
+    basis[ALL_COLUMN] = np.where(whole.notna(), "form, Whole plant", "mean of the country's group rates")
+    techs = [(group, "wind" if group in WIND_COLUMNS.values() else tech) for group in groups for tech in TECHNOLOGY_GROUPS[group]]
+    techs.append((ALL_COLUMN, "all"))
+    table = pd.DataFrame([{"iso3": iso3, "country": codes.at[iso3, "country"], "tech": tech,
+                           "interest_rate": rates.at[iso3, group] / 100.0, "rate_group": group,
+                           "rate_basis": basis.at[iso3, group], "ameli_region": codes.at[iso3, "ameli_region"],
+                           "sovereign_iso3": codes.at[iso3, "sovereign_iso3"]}
+                          for iso3 in codes.index for group, tech in techs])
+    if table["interest_rate"].isna().any() or not table["interest_rate"].between(0.0, 1.0, inclusive="left").all():
+        raise ValueError("Every rate of a finance table is a fraction in [0, 1)")
+    return table
+
+
+def rent_per_km2_eur2020(rent: float, unit, year) -> float:
+    """A rent of the form in 2020 euros per km2 a year: its unit gives the currency, price year
+    and area (for example "USD2025 per sqkm per year" or "EUR2024 per hectare a year"); a blank
+    unit means LAND_DEFAULT_UNIT in money of the row's year. Rents per MW are not read yet."""
+    text = LAND_DEFAULT_UNIT if pd.isna(unit) or not str(unit).strip() else str(unit)
+    match = RENT_UNIT_PATTERN.match(text)
+    if match is None:
+        raise ValueError(f"Unit of the land rent not understood: {text!r}; for example 'EUR2024 per hectare a year'")
+    area = match["area"].strip()
+    if area.lower() not in KM2_PER_AREA_UNIT:
+        raise NotImplementedError(f"Rents per {area!r} are not read yet: give them per area "
+                                  f"({', '.join(sorted(KM2_PER_AREA_UNIT))})")
+    price_year = int(match["year"]) if match["year"] else int(str(year))
+    return float(rent) / KM2_PER_AREA_UNIT[area.lower()] * eur2020_per(match["currency"], price_year)
+
+
+def land_rents(form: pd.DataFrame, reference: pd.DataFrame, *, drop=(), repeated_rents_are_fills: bool = False) -> pd.DataFrame:
+    """Each country's land rent from a filled form, with a row for every code of reference: the
+    rent as sent (land_rent, land_rent_unit), in 2020 euros per km2 a year by the model's currency
+    rule (rent_eur2020_per_km2_year; model.parameters.eur2020_per), in the site-cost table's 2020
+    dollars per km2 a year (RENT_COLUMN), at the 2020 rate at which the model turns them back into
+    euros, and its basis (rent_basis). A country without a rent pays none. With
+    repeated_rents_are_fills, a rent that two or more rows share stands in for countries without
+    data, not a country's own value, and pays none until the estimator flags those rows (Luke
+    Hatton's draft of 26 November 2026 gives 36 rows the median rent)."""
+    rows = country_rows(form, reference["iso3"], drop=drop)
+    codes = reference.set_index("iso3")
+    sent = rows[[LAND_COLUMN, LAND_UNIT_COLUMN, "rate_year"]].reindex(codes.index)
+    eur = pd.Series([0.0 if pd.isna(rent) else rent_per_km2_eur2020(rent, unit, year)
+                     for rent, unit, year in sent.itertuples(index=False)], index=codes.index)
+    has_rent = sent[LAND_COLUMN].notna()
+    repeated = has_rent & sent[LAND_COLUMN].duplicated(keep=False) if repeated_rents_are_fills else has_rent & False
+    basis = np.select([repeated, has_rent], ["repeated rent, a fill: none until flagged", "form"], "no rent in the form")
+    paid = eur.where(has_rent & ~repeated, 0.0)
+    return pd.DataFrame({"iso3": codes.index, "country": codes["country"].to_numpy(),
+                         LAND_COLUMN: sent[LAND_COLUMN].to_numpy(), LAND_UNIT_COLUMN: sent[LAND_UNIT_COLUMN].to_numpy(),
+                         "rate_year": sent["rate_year"].to_numpy(), "rent_eur2020_per_km2_year": paid.to_numpy(),
+                         RENT_COLUMN: (paid / eur2020_per("USD", MODEL_PRICE_YEAR)).to_numpy(), "rent_basis": basis})
+
+
+def write_tables(form_path: Path, name: str, *, nominal_currency: str | None = None, drop=(),
+                 repeated_rents_are_fills: bool = False, sea_cells_csv: Path = SEA_CELLS_CSV) -> dict[str, Path]:
+    """The tables of a filled form (finance_table_paths), each with a provenance file beside it:
+    the rates made real first where nominal_currency names their currency (real_rates)."""
+    from .sea_cells import INTERNATIONAL_WATERS_RATE_QUANTILE, sea_finance_table
+
+    form_path = repo_path(form_path)
+    form = read_form(form_path)
+    rates = real_rates(form, nominal_currency) if nominal_currency else form
+    reference = reference_rates()
+    land = finance_table(rates, reference, site="land", drop=drop)
+    sea_by_country = finance_table(rates, reference, site="sea", drop=drop)
+    cells = pd.read_csv(repo_path(sea_cells_csv), keep_default_na=False, na_values=[""])
+    tables = {"land": land, "sea": sea_finance_table(cells, sea_by_country),
+              "rents": land_rents(form, reference, drop=drop, repeated_rents_are_fills=repeated_rents_are_fills)}
+    paths = finance_table_paths(name)
+    command = (f"python -m model.finance_template tables --form {form_path.relative_to(repo_path('.'))} --name {name}"
+               + (f" --nominal {nominal_currency}" if nominal_currency else "") + (f" --drop {' '.join(drop)}" if drop else "")
+               + (" --repeated-rents-are-fills" if repeated_rents_are_fills else ""))
+    inputs = {"form": form_path, **{f"ameli_{series}": path for series, path in FINANCE_TABLES.items()}}
+    common = {"written_by": command, "nominal_currency": nominal_currency,
+              "expected_inflation": EXPECTED_INFLATION.get(nominal_currency.upper()) if nominal_currency else None,
+              "dropped": list(drop), "form_rows": int(len(form)), "rate_years": sorted(set(form["rate_year"].dropna()))}
+    for kind, table in tables.items():
+        path = repo_path(paths[kind])
+        table.to_csv(path, index=False)
+        record = {**common, "path": str(path.relative_to(repo_path("."))), "rows": int(len(table)), "sha256": _sha256(path),
+                  "inputs": {key: {"path": str(repo_path(source).relative_to(repo_path("."))), "sha256": _sha256(repo_path(source))}
+                             for key, source in {**inputs, **({"sea_cells": sea_cells_csv} if kind == "sea" else {})}.items()}}
+        if kind == "rents":
+            record["countries_by_basis"] = {basis: int(count) for basis, count in table["rent_basis"].value_counts().items()}
+            fills = table[table["rent_basis"].str.startswith("repeated")]
+            record["fills"] = {"rent_as_sent": sorted({float(rent) for rent in fills[LAND_COLUMN]}), "iso3": fills["iso3"].tolist()}
+        else:
+            by_country = land if kind == "land" else sea_by_country
+            record["site"] = kind
+            if kind == "sea":
+                rates_by_tech = by_country.groupby("tech", sort=False)["interest_rate"]
+                record["international_waters"] = {
+                    "quantile": INTERNATIONAL_WATERS_RATE_QUANTILE,
+                    "rates": {tech: float(rate) for tech, rate in rates_by_tech.quantile(INTERNATIONAL_WATERS_RATE_QUANTILE).items()}}
+            record["countries_by_basis"] = {basis: int(count) for basis, count
+                                            in by_country.loc[by_country["tech"] == "solar", "rate_basis"].value_counts().items()}
+        path.with_name(path.stem + "_provenance.json").write_text(json.dumps(record, indent=2, default=str) + "\n")
+    return paths
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.parse_args(argv)
+    commands = parser.add_subparsers(dest="command")
+    commands.add_parser("form", help="write the form to send (the default)")
+    tables = commands.add_parser("tables", help="turn a filled form into finance tables and land rents")
+    tables.add_argument("--form", type=Path, required=True, help="the filled form: the workbook or a CSV of it")
+    tables.add_argument("--name", required=True, help="the tables' name, such as hatton2026")
+    tables.add_argument("--nominal", metavar="CURRENCY", help="the rates are nominal in this currency: make them real first")
+    tables.add_argument("--drop", nargs="*", default=[], metavar="ISO3", help="rows to leave out, such as parts of a country "
+                        "whose own row the form gives")
+    tables.add_argument("--repeated-rents-are-fills", action="store_true",
+                        help="a rent that two or more rows share is a fill and pays none")
+    tables.add_argument("--sea-cells", type=Path, default=SEA_CELLS_CSV, help="the sea cells and their zones (eez_iso3)")
+    args = parser.parse_args(argv)
+    if args.command == "tables":
+        paths = write_tables(args.form, args.name, nominal_currency=args.nominal, drop=tuple(args.drop),
+                             repeated_rents_are_fills=args.repeated_rents_are_fills, sea_cells_csv=args.sea_cells)
+        print("wrote " + ", ".join(str(path.relative_to(repo_path("."))) for path in paths.values()))
+        return 0
     cells = cell_countries()
     site = results.load_surface(SITE_RUN)
     land = cells["iso3"].reindex(pd.MultiIndex.from_frame(site[["latitude", "longitude"]]))

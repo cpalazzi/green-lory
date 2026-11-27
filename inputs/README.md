@@ -129,21 +129,44 @@ IRENA's cost-of-financing survey (IRENA 2023, equation 1). Ameli et al.'s rates,
 their equation 1, are used as published, since their paper does not say whether they are nominal
 or real.
 
-A filled form becomes two finance tables: one by country for the land plants, and one by cell for
-the sea plants, through `sea_finance_table` of `model/sea_cells.py`, which needs to take a rate per
-technology for this. The model's penalty components (`penalty_link`, `accumulated_penalty`) take
-`all_pct`. The land rent becomes the site-cost table's `land_cost_usd_per_km2_year` (0 in every
-table so far, `model/site_costs.py`): in 2020 euros by the currency rule (`currency` in
-`parameters.yaml`, `model.parameters.eur2020_per`, which then needs the exchange rates and
-inflation of the rent's currencies and price years), per km² (100 hectares, 247.1 acres, or the
-land per MW of the model's wind or solar farms), then in the table's 2020 dollars, which the model
-turns back into euros at 0.875506 EUR/USD as it does the water price. The model charges it after
-the solve, as it charges water, on the land that the plant's wind and PV take up (`land_used_km2`:
-a median 102 km² for the 1 Mt/yr plants of `site`, nearly all of it PV), so a rent of 100 EUR per
-hectare a year adds about 1 EUR/t; the design does not see it. Values for regions or sites also
-need the regions' boundaries (Natural Earth's states and provinces, or the estimator's own) and a
-rule for the cells near a site, to agree with the estimator. The water pipelines keep the 5 % of `site_costs.water_pipeline.discount_rate` in
-`parameters.yaml`.
+A filled form becomes finance tables with
+
+    python -m model.finance_template tables --form <filled form> --name <name> \
+        [--nominal <currency>] [--drop <iso3> ...] [--repeated-rents-are-fills]
+
+which writes `<name>_wacc_by_country.csv` (the land plants), `<name>_wacc_sea_cells.csv` (the sea
+plants) and `<name>_land_rent_by_country.csv` here, each with a provenance file
+(`finance_template.write_tables`). `--nominal` makes the rates real first (`real_rates`). Then:
+
+- each technology of a group takes the country's rate for the group, or else its Whole plant rate
+  (`all_pct`); the land plants' `wind` takes onshore wind, the sea plants' offshore wind;
+- a country without either takes the median of the group's rates of the form's countries in its
+  Ameli region (`ameli_region` of the sheet Countries), or Ameli et al.'s current rate of the
+  region where none of them has one; Antarctica, which has no region, takes the group's highest
+  rate;
+- the penalty components (`penalty_link`, `accumulated_penalty`) and any technology the table does
+  not name take the row `all`: the country's `all_pct`, or else the mean of its group rates; they
+  are never built, so their rate does not change the results;
+- each sea cell takes the rates of the sovereign of its exclusive economic zone, technology by
+  technology, and a cell in international waters the 90th percentile of each technology's rates
+  (`offshore.international_waters_rate_quantile` in `parameters.yaml`: a high rate, but not that
+  of a country at war; `sea_finance_table` of `model/sea_cells.py`, which gives the Ameli tables
+  above byte for byte, since for them it is the highest rate);
+- rows for regions or sites are refused until their boundaries and a rule for the cells near a site
+  exist, and rows for a part of a country whose own row the form gives are left out with `--drop`
+  (Luke's draft gives Ras Al Khaimah and Sharjah beside the United Arab Emirates).
+
+No case pays a land rent (decided 27 November 2026). The land rent table by country states the
+form's rents in the site-cost table's 2020 dollars per km² a year (`land_cost_usd_per_km2_year`,
+`land_rents`): in 2020 euros by the currency rule (`currency` in `parameters.yaml`,
+`model.parameters.eur2020_per`), per km² (100 hectares or 247.1 acres; rents per MW are not read
+yet), then in 2020 dollars at the rate at which the model turns them back into euros, 0.875506
+EUR/USD. With `--repeated-rents-are-fills`, a rent that two or more rows share is a fill, not a
+country's own value, and pays none. The land rent sensitivity uses US rents by land-cover class
+instead (`model/land_rent.py`, `land_rent` in `parameters.yaml`), added after the solve, which a
+rent does not change.
+The water pipelines keep the 5 % of `site_costs.water_pipeline.discount_rate`
+in `parameters.yaml`.
 
 ## `site_costs/`: location factors
 
