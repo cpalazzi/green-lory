@@ -111,7 +111,10 @@ outputs by run id from the local copies under `results/campaigns/`
 and `green-lory map <run id> --output lcoa.html` (or `.png`) draws a run's LCOA.
 `notebooks/results.ipynb` walks through a campaign's results: the location factors, maps of the
 LCOA case by case, what each case adds to the cost, the plants at sea, supply curves, and the base
-case on two weather sources.
+case on two weather sources. Run it in VS Code with the `.venv` kernel, or from the command line
+with `nbclient`, which the environment has. The environment has no `nbconvert`, so
+`jupyter nbconvert --execute` runs the first `jupyter-nbconvert` on the PATH, whose kernel may not
+import `model`.
 
 ## Planned layout
 
