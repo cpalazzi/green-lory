@@ -61,6 +61,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from . import site_costs
 from .accounting import HEADLINE_PLANT_SPLIT_KEYS
 from .parameters import eur2020_per
 from .site_geography import SEA_ZONES_CSV
@@ -424,15 +425,64 @@ def combine_costs(plant: pd.DataFrame, water: pd.DataFrame, tolerance_pct: float
     for column in ("annual_ammonia_production_t", "water_usage_m3_per_t_nh3", "site_cost_source_to_output_fx"):
         if not np.allclose(plant[column].to_numpy(float), water[column].to_numpy(float), rtol=1e-12, atol=0.0):
             raise ValueError(f"the plant and water result tables differ in {column}")
+    out = _with_water_price(plant, water[WATER_PRICE].to_numpy(float), tolerance_pct)
+    if not np.allclose(out.water_cost_eur_per_t.to_numpy(), water.water_cost_eur_per_t.to_numpy(float), rtol=1e-9, atol=1e-9):
+        raise ValueError(f"the water result table's water_cost_eur_per_t does not follow from its {WATER_PRICE}")
+    out["water_cost_scenario_id"] = water.scenario_id.to_numpy()
+    out["water_cost_run_id"] = water.run_id.to_numpy()
+    return out
+
+
+# price_water_at_cost_of_capital: the rate of the water pipeline, that of PV and onshore wind, the
+# country's own rate without a technology premium (inputs/README.md, finance); 5 % in the runs
+# with one rate everywhere, which it leaves unchanged
+PIPELINE_RATE = "interest_rate_solar"
+
+
+def price_water_at_cost_of_capital(result: pd.DataFrame, site_table: pd.DataFrame, tolerance_pct: float = 1e-8) -> pd.DataFrame:
+    """The result table result with each cell's water pipeline annualised at the cell's cost of
+    capital (PIPELINE_RATE) instead of the site-cost table's 5 %, and the water cost, totals and
+    headline shares that follow, as combine_costs computes them. Water does not enter the solve
+    (model/accounting.py adds it after), so the designs, plant costs and capacities stand.
+
+    site_table is the run's site-cost table (results.site_cost_table): at its own rate it must
+    give the run's price of water in every cell. The rows also give the rate
+    (water_pipeline_rate)."""
+    key = ["latitude", "longitude"]
+    missing = sorted({PIPELINE_RATE, WATER_PRICE, "water_usage_m3_per_t_nh3", *COMBINE_REQUIRED} - set(result))
+    if missing:
+        raise ValueError(f"the result table lacks the columns {missing}")
+    cells = result[key].merge(site_table, on=key, how="left", validate="one_to_one")
+    if cells["water_source_distance_km"].isna().any():
+        raise ValueError(f"{int(cells['water_source_distance_km'].isna().sum())} cells of the result table are not in the site-cost table")
+    usage = result["water_usage_m3_per_t_nh3"].unique()
+    if len(usage) != 1:
+        raise ValueError("the result table must use one amount of water per tonne of ammonia")
+    flow = float(usage[0]) * site_costs.REFERENCE_AMMONIA_T_PER_YEAR
+    # the site-cost CSV stores its multipliers rounded, so the price recomputed at the table's rate
+    # differs from the run's by up to about 1e-5 USD/m3: the change of rate is added to the run's own
+    # price, so that a run at the table's rate keeps its price exactly
+    at_table_rate = site_costs.water_price_usd_per_m3(cells, flow)
+    price = result[WATER_PRICE].to_numpy(float)
+    if not np.allclose(at_table_rate, price, rtol=1e-6, atol=1e-4):
+        raise ValueError(f"the site-cost table does not give the result table's {WATER_PRICE} at its own rate")
+    rates = result[PIPELINE_RATE].to_numpy(float)
+    out = _with_water_price(result, price + site_costs.water_price_usd_per_m3(cells, flow, rates) - at_table_rate, tolerance_pct)
+    out["water_pipeline_rate"] = rates
+    return out
+
+
+def _with_water_price(plant: pd.DataFrame, price_usd_per_m3: np.ndarray, tolerance_pct: float) -> pd.DataFrame:
+    """The result table plant at the price of water price_usd_per_m3 (one per row), with the water
+    cost, totals and headline shares that follow, computed as model/accounting.py computes them
+    (combine_costs)."""
     out = plant.copy()
     production, fx = plant.annual_ammonia_production_t, plant.site_cost_source_to_output_fx
-    out[WATER_PRICE] = water[WATER_PRICE].to_numpy()
+    out[WATER_PRICE] = price_usd_per_m3
     out["water_cost_usd_per_t"] = out[WATER_PRICE] * plant.water_usage_m3_per_t_nh3
     out["water_cost_usd_per_year"] = out.water_cost_usd_per_t * production
     out["water_cost_eur_per_year"] = out.water_cost_usd_per_year * fx
     out["water_cost_eur_per_t"] = out.water_cost_eur_per_year / production
-    if not np.allclose(out.water_cost_eur_per_t.to_numpy(), water.water_cost_eur_per_t.to_numpy(float), rtol=1e-9, atol=1e-9):
-        raise ValueError(f"the water result table's water_cost_eur_per_t does not follow from its {WATER_PRICE}")
     out["site_cost_eur_per_year"] = out.water_cost_eur_per_year + plant.land_cost_eur_per_year
     plant_cost = plant.plant_objective_cost_eur_per_year
     headline = plant_cost + out.site_cost_eur_per_year
@@ -454,8 +504,6 @@ def combine_costs(plant: pd.DataFrame, water: pd.DataFrame, tolerance_pct: float
     out["other_cost_pct"] = other.clip(lower=0.0)
     out["headline_cost_share_total_pct"] = out[[*HEADLINE_PLANT_SPLIT_KEYS, "other_cost_pct", "water_cost_pct", "land_cost_pct"]].sum(axis=1)
     out["headline_cost_share_residual_pct"] = 100.0 - out.headline_cost_share_total_pct
-    out["water_cost_scenario_id"] = water.scenario_id.to_numpy()
-    out["water_cost_run_id"] = water.run_id.to_numpy()
     return out
 
 

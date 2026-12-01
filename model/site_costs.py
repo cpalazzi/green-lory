@@ -16,7 +16,10 @@ For each onshore cell of a land table, site_cost_table() gives
   onshore cells, and the build costs keep the Danish Energy Agency's Danish wages in every
   country, the baseline by choice (the reason is in inputs/parameters.yaml);
 - the water price (USD/m3, the site-cost currency of the technology YAML): the source price
-  plus a pipeline from the nearest water source (water_pipeline_cost).
+  plus a pipeline from the nearest water source (water_pipeline_cost), its capital annualised at
+  the table's 5 % (water_pipeline.discount_rate). A run with costs of capital by country prices
+  the pipeline at each cell's rate after the solve (water_price_usd_per_m3 here, and
+  model/suppliers.py, price_water_at_cost_of_capital), since water does not enter the solve.
 
 The remote and cold rules are in inputs/parameters.yaml with their sources. A technology's
 equipment multiplier is equipment x cold, and its build multiplier installation x labour x depth
@@ -162,9 +165,10 @@ def slope_multiplier(class_pcts: pd.DataFrame, land_share: float) -> np.ndarray:
     return np.divide(weighted, taken_area, out=np.ones(len(shares)), where=taken_area > 0)
 
 
-def water_pipeline_cost(flow_m3_per_year: float) -> dict:
+def water_pipeline_cost(flow_m3_per_year: float, discount_rate: float = PIPELINE_DISCOUNT_RATE) -> dict:
     """Yearly cost of a water pipeline per m3 delivered and per km (USD2020), the diameter of the
-    smallest yearly cost among UCM's standard sizes.
+    smallest yearly cost among UCM's standard sizes, with its capital annualised at discount_rate
+    (by default the 5 % of the site-cost tables).
 
     capital_usd_per_m3_km: pipe and booster stations (annuity plus O&M), which the cell's
     multipliers scale; energy_usd_per_m3_km: friction pumping, unscaled.
@@ -179,8 +183,8 @@ def water_pipeline_cost(flow_m3_per_year: float) -> dict:
                            + UCM_ENVIRONMENTAL_USD_PER_KM) * UCM_COST_TO_USD2020
         stations_usd_per_km = (head_m_per_km / BOOSTER_HEAD_M * UCM_BOOSTER_STATION_USD
                                * (1.0 + UCM_OTHER_ENGINEERING_CONTINGENCY) * UCM_COST_TO_USD2020)
-        capital_per_year = (pipe_usd_per_km * (_annuity(PIPELINE_DISCOUNT_RATE, PIPE_LIFETIME_YEARS) + UCM_PIPE_OM_FRACTION)
-                            + stations_usd_per_km * (_annuity(PIPELINE_DISCOUNT_RATE, PUMP_LIFETIME_YEARS) + UCM_PUMP_OM_FRACTION))
+        capital_per_year = (pipe_usd_per_km * (_annuity(discount_rate, PIPE_LIFETIME_YEARS) + UCM_PIPE_OM_FRACTION)
+                            + stations_usd_per_km * (_annuity(discount_rate, PUMP_LIFETIME_YEARS) + UCM_PUMP_OM_FRACTION))
         pump_kw = WATER_DENSITY_KG_PER_M3 * GRAVITY_M_PER_S2 * flow * head_m_per_km / PUMP_EFFICIENCY / 1000.0
         energy_per_year = pump_kw * 8760.0 * UCM_POWER_USD_PER_KWH * UCM_POWER_TO_USD2020
         options.append({
@@ -194,6 +198,34 @@ def water_pipeline_cost(flow_m3_per_year: float) -> dict:
         })
     best = min(options, key=lambda option: option["capital_usd_per_m3_km"] + option["energy_usd_per_m3_km"])
     return {**best, "flow_m3_per_year": flow_m3_per_year, "options": options}
+
+
+def pipeline_multiplier(table: pd.DataFrame) -> pd.Series:
+    """The factor by which a cell's construction factors raise the capital cost of its water
+    pipeline: cold on all of it, the equipment factor on its materials share
+    (PIPELINE_MATERIALS_SHARE) and PV's and wind's build factor (installation x labour x depth x
+    slope) on the rest."""
+    build = table["installation_multiplier"] * table["labour_multiplier"] * table["depth_multiplier"] * table["slope_multiplier"]
+    return table["cold_multiplier"] * (PIPELINE_MATERIALS_SHARE * table["equipment_cost_multiplier"]
+                                       + (1.0 - PIPELINE_MATERIALS_SHARE) * build)
+
+
+def water_price_usd_per_m3(table: pd.DataFrame, flow_m3_per_year: float, discount_rate=PIPELINE_DISCOUNT_RATE) -> np.ndarray:
+    """The price of water delivered to each cell of a site-cost table (USD2020/m3): the source price
+    plus the pipeline from the nearest source, with its capital annualised at discount_rate, one
+    rate for every cell or an array of one rate per cell in the table's order. The pipeline's
+    diameter is the one of least yearly cost at each rate."""
+    rates = np.broadcast_to(np.asarray(discount_rate, dtype=float), (len(table),))
+    if not np.isfinite(rates).all() or (rates <= 0.0).any():
+        raise ValueError("every discount rate of the water pipeline must be positive")
+    multiplier = pipeline_multiplier(table).to_numpy(float)
+    distance = table["water_source_distance_km"].to_numpy(float)
+    pipeline_price = np.empty(len(table))
+    for rate in np.unique(rates):
+        pipeline = water_pipeline_cost(flow_m3_per_year, float(rate))
+        at = rates == rate
+        pipeline_price[at] = distance[at] * (pipeline["capital_usd_per_m3_km"] * multiplier[at] + pipeline["energy_usd_per_m3_km"])
+    return table["water_source_cost_usd_per_m3"].to_numpy(float) + pipeline_price
 
 
 # ---------------------------------------------------------------------------------------------
@@ -254,15 +286,11 @@ def site_cost_table(
     out["slope_multiplier"] = slope_multiplier(table, float(shares[0]))
     out["depth_multiplier"] = DEPTH_MULTIPLIER
     out["labour_multiplier"] = LABOUR_MULTIPLIER
-    pv_wind_build = out["installation_multiplier"] * out["labour_multiplier"] * out["depth_multiplier"] * out["slope_multiplier"]
     out["water_source_kind"] = table["water_source_kind"]
     out["water_source_distance_km"] = table["water_source_distance_km"]
     out["water_source_cost_usd_per_m3"] = float(water_source_usd_per_m3)
     out["water_pipeline_cost_usd_per_m3"] = out["water_source_distance_km"] * (
-        pipeline["capital_usd_per_m3_km"] * out["cold_multiplier"] * (PIPELINE_MATERIALS_SHARE * out["equipment_cost_multiplier"]
-                                                                      + (1.0 - PIPELINE_MATERIALS_SHARE) * pv_wind_build)
-        + pipeline["energy_usd_per_m3_km"]
-    )
+        pipeline["capital_usd_per_m3_km"] * pipeline_multiplier(out) + pipeline["energy_usd_per_m3_km"])
     out["water_cost_usd_per_m3"] = out["water_source_cost_usd_per_m3"] + out["water_pipeline_cost_usd_per_m3"]
     out["land_cost_usd_per_km2_year"] = 0.0
     parameters = {

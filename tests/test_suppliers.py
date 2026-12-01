@@ -13,7 +13,7 @@ import pandas as pd
 from model.accounting import HEADLINE_PLANT_SPLIT_KEYS
 from model.suppliers import (CAPACITY, COST_COMBINATION, ELECTRICITY_COSTS, check_table_identity, combine_costs, convert,
                              derive_land_share, verify_derivation)
-from model import suppliers
+from model import site_costs, suppliers
 
 
 class SupplierExportTests(unittest.TestCase):
@@ -380,6 +380,46 @@ class CostCombinationTests(unittest.TestCase):
         self.assertEqual(record["derivation"]["water_parent"]["run_id"], "r2")
         self.assertEqual(record["derivation"]["plant_parent"]["surface"]["sha256"], base_sha256)
         self.assertEqual((record["scenario_id"], record["parent_scenario_id"]), ("water_alone", "base"))
+
+
+class WaterAtCostOfCapitalTests(unittest.TestCase):
+    """price_water_at_cost_of_capital: each cell's water pipeline at the cell's cost of capital."""
+
+    def setUp(self):
+        # a cell that holds its source and one 100 km from it, with no construction factors
+        self.flow = 1.5 * site_costs.REFERENCE_AMMONIA_T_PER_YEAR
+        self.site_table = pd.DataFrame({
+            "latitude": [54.0, 53.0], "longitude": [-4.0, -8.0], "water_source_distance_km": [0.0, 100.0],
+            "water_source_cost_usd_per_m3": 2.0, "cold_multiplier": 1.0, "equipment_cost_multiplier": 1.0,
+            "installation_multiplier": 1.0, "labour_multiplier": 1.0, "depth_multiplier": 1.0, "slope_multiplier": 1.0})
+        prices = site_costs.water_price_usd_per_m3(self.site_table, self.flow)
+        self.result = pd.concat([result_table(300.0, price, 2e6, "all", "r4", cells=(cell,))
+                                 for price, cell in zip(prices, ((54.0, -4.0), (53.0, -8.0)))], ignore_index=True)
+
+    def test_a_run_at_the_tables_rate_is_unchanged(self):
+        again = suppliers.price_water_at_cost_of_capital(self.result.assign(interest_rate_solar=0.05), self.site_table)
+        for column in ("water_cost_usd_per_m3", "water_cost_eur_per_t", "lcoa_eur_per_t", "plant_cost_pct", "water_cost_pct"):
+            np.testing.assert_allclose(again[column], self.result[column], rtol=1e-12, err_msg=column)
+
+    def test_a_higher_rate_raises_the_water_of_a_cell_away_from_its_source(self):
+        priced = suppliers.price_water_at_cost_of_capital(self.result.assign(interest_rate_solar=0.12), self.site_table)
+        near, far = priced.iloc[0], priced.iloc[1]
+        self.assertAlmostEqual(near.water_cost_usd_per_m3, 2.0)  # it holds its source
+        pipeline = site_costs.water_pipeline_cost(self.flow, 0.12)
+        price = 2.0 + 100.0 * (pipeline["capital_usd_per_m3_km"] + pipeline["energy_usd_per_m3_km"])
+        self.assertAlmostEqual(far.water_cost_usd_per_m3, price)
+        self.assertGreater(price, self.result.water_cost_usd_per_m3.iloc[1])
+        self.assertAlmostEqual(far.lcoa_eur_per_t, 300.0 + price * 1.5 * 0.5)
+        self.assertEqual(far.lcoa_plant_eur_per_t, 300.0)  # the plant stands
+        self.assertAlmostEqual(far.headline_cost_share_total_pct, 100.0)
+        self.assertEqual(far.water_pipeline_rate, 0.12)
+
+    def test_the_site_table_must_give_the_runs_price(self):
+        with self.assertRaisesRegex(ValueError, "at its own rate"):
+            suppliers.price_water_at_cost_of_capital(self.result.assign(interest_rate_solar=0.05),
+                                                     self.site_table.assign(water_source_distance_km=[0.0, 50.0]))
+        with self.assertRaisesRegex(ValueError, "lacks the columns"):
+            suppliers.price_water_at_cost_of_capital(self.result, self.site_table)
 
 
 class LegacyNetworkInterfaceTest(unittest.TestCase):

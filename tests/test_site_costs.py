@@ -153,6 +153,22 @@ def test_site_cost_table_combines_the_factors():
     assert parameters["cells_by_port"] == 0
 
 
+def test_the_water_price_takes_each_cells_pipeline_rate():
+    table, parameters = _table()
+    flow = 1.5 * site_costs.REFERENCE_AMMONIA_T_PER_YEAR
+    # at the table's own rate, the table's price
+    np.testing.assert_allclose(site_costs.water_price_usd_per_m3(table, flow), table.water_cost_usd_per_m3, rtol=1e-12)
+    # at 10 %, the cell 200 km from its source pays more and the cell that holds one does not
+    price = site_costs.water_price_usd_per_m3(table, flow, np.array([0.10, 0.10]))
+    pipeline = site_costs.water_pipeline_cost(flow, 0.10)
+    multiplier = site_costs.pipeline_multiplier(table).iloc[0]
+    assert price[0] == pytest.approx(2.0 + 200.0 * (pipeline["capital_usd_per_m3_km"] * multiplier + pipeline["energy_usd_per_m3_km"]))
+    assert price[0] > table.water_cost_usd_per_m3.iloc[0]
+    assert price[1] == pytest.approx(2.0)
+    with pytest.raises(ValueError, match="positive"):
+        site_costs.water_price_usd_per_m3(table, flow, np.array([0.0, 0.05]))
+
+
 def test_a_cell_without_a_raster_time_goes_through_the_port():
     table, parameters = _table(geography=_geography().assign(travel_min_city_20k_median=[np.nan, 60.0]))
     remote = table.iloc[0]
