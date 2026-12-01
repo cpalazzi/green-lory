@@ -90,3 +90,10 @@ the verification job of `stage_release.sh`, the merge/QA jobs).
   never through `sbatch --export` (the commas break it). Surfaces retry suboptimal cells with
   barrier plus crossover, then dual simplex.
 - The Gurobi licence path is set in the job templates; do not print the licence file.
+- Start one `submit_lory_sequence.sh` at a time, or give each its own `--run-id`. The default
+  run id is the UTC time to the second plus the commit, so two wrappers started in the same
+  second share it and its plan file; each then finds more prepared runs than it asked for and
+  submits nothing, leaving their run directories prepared but never submitted (no
+  `submission.json`). That happened in `campaign_20261127_v1` on 27 November 2026; its four
+  unsubmitted folders and their prepare logs were removed on 29 November and are archived, with
+  a manifest, in `/data/engs-df-green-ammonia/engs2523/_maintenance/2026-11-29/`.
