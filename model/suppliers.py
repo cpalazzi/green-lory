@@ -25,9 +25,22 @@
   also leaves the protected share of each cell's water out of its sea
   (inputs/site_costs/protected_areas.csv), as the sea build now does (model/sea_cells.py): the
   capacities scale with the sea area too.
+- ``combine``: one run's plants with another run's water cost, without a new solve. Water does not
+  enter the solve (model/accounting.py adds it to the plant's cost after the solve), so the plant
+  parent's designs, plant costs and capacities stand with the water parent's price of water; the
+  water cost, the totals and the headline shares are recomputed as model/accounting.py computes
+  them. Water alone is base's plants with site's water, and construction alone site's plants with
+  base's water, as green-serval-paper splits the cost (model/results.py, ``cost_factors``). Site's
+  price of water includes its construction factors on the water pipeline's capital
+  (model/site_costs.py), so water alone carries that part of the construction cost.
+  ``provenance.json`` records both parents' checks; ``export --derived-provenance`` checks it
+  against the plant parent's QA report.
 
     python -m model.suppliers derive --surface <merged csv> --multiplier 0.1 --parent-share 0.20 \
         --output-dir <new dir> [--protected-areas inputs/site_costs/protected_areas.csv]
+    python -m model.suppliers combine --plant-surface <csv> --plant-qa <validation.json> --plant-manifest <manifest.json> \
+        [--plant-derived-provenance <provenance.json>] --water-surface <csv> --water-qa <validation.json> \
+        --water-manifest <manifest.json> [--water-derived-provenance <provenance.json>] --output-dir <new dir>
     python -m model.suppliers export --surface <csv> --qa <validation.json> --manifest <manifest.json> \
         --country-reference inputs/cells/country_reference_20261113_v1.csv --cell-countries inputs/cells/cell_countries.csv \
         --minimum-capacity 1 --drop-unassigned --output <new dir>
@@ -48,6 +61,7 @@ from pathlib import Path
 import numpy as np
 import pandas as pd
 
+from .accounting import HEADLINE_PLANT_SPLIT_KEYS
 from .parameters import eur2020_per
 from .site_geography import SEA_ZONES_CSV
 
@@ -64,6 +78,18 @@ INTERNATIONAL_WATERS = "International waters"
 SEA_INDEX_SUFFIX = "_sea"
 SUPPLIER_TABLE = "suppliers_USD2018.csv"
 SUPPLIER_PROVENANCE = "suppliers_USD2018_provenance.json"
+COST_COMBINATION = "post_hoc_cost_combination"
+# combine: the column it takes from the water parent, and those it recomputes from it as
+# model/accounting.py computes them; every other column is the plant parent's
+WATER_PRICE = "water_cost_usd_per_m3"
+RECOMPUTED = ["water_cost_usd_per_t", "water_cost_usd_per_year", "water_cost_eur_per_year", "water_cost_eur_per_t",
+              "site_cost_eur_per_year", "total_cost_eur_per_year", "lcoa_eur_per_t", "lcoa_gridless_eur_per_t",
+              "headline_cost_identity_residual_eur_per_year", "plant_cost_pct", "water_cost_pct", "land_cost_pct",
+              *HEADLINE_PLANT_SPLIT_KEYS, "other_cost_pct", "headline_cost_share_total_pct", "headline_cost_share_residual_pct"]
+COMBINE_REQUIRED = ["latitude", "longitude", "scenario_id", "run_id", "currency", "site_cost_source_currency",
+                    "site_costs_in_headline", "site_cost_source_to_output_fx", "annual_ammonia_production_t",
+                    "plant_objective_cost_eur_per_year", WATER_PRICE, "water_usage_m3_per_t_nh3", "water_cost_eur_per_t",
+                    "land_cost_eur_per_year", "plant_cost_pct", *HEADLINE_PLANT_SPLIT_KEYS]
 
 
 def digest(path):
@@ -175,10 +201,23 @@ def convert(frame, country_reference, minimum_capacity=0., drop_unassigned=False
 
 
 def verify_derivation(provenance, qa, surface_sha256):
-    """A post-hoc derivative (derive_land_share) is exported against its parent's QA report: the QA must identify the parent surface and the provenance must identify
-    this file.  Returns the derivation record for the supplier table's provenance file."""
+    """A post-hoc derivative (derive_land_share, or combine_surfaces) is exported against its
+    parent's QA report: the QA must identify the parent surface (for a combination, the surface
+    that the plant parent's QA checked) and the provenance must identify this file.  Returns the
+    derivation record for the supplier table's provenance file."""
+    if provenance.get("kind") == COST_COMBINATION:
+        plant = provenance["plant_parent"]
+        if plant["qa"]["output_sha256"] != qa.get("output_sha256"):
+            raise ValueError(f"--derived-provenance takes its plants from a run whose check report is for a result table with "
+                             f"sha256 {plant['qa']['output_sha256']}, but the check report (--qa) is for {qa.get('output_sha256')}")
+        if provenance["output"]["sha256"] != surface_sha256:
+            raise ValueError(f"--derived-provenance describes a table with sha256 {provenance['output']['sha256']}, "
+                             f"but --surface has {surface_sha256}")
+        return {key: provenance[key] for key in ("kind", "rule", "plant_parent", "water_parent", "columns_from_water_parent",
+                                                 "columns_recomputed", "columns_added", "water_pipeline_note")}
     if provenance.get("kind") != "post_hoc_land_share_variant":
-        raise ValueError(f"--derived-provenance has kind {provenance.get('kind')!r}; only post_hoc_land_share_variant can be exported")
+        raise ValueError(f"--derived-provenance has kind {provenance.get('kind')!r}; only post_hoc_land_share_variant "
+                         f"and {COST_COMBINATION} can be exported")
     if provenance["parent_surface"]["sha256"] != qa.get("output_sha256"):
         raise ValueError(f"--derived-provenance was derived from a result table with sha256 {provenance['parent_surface']['sha256']}, "
                          f"but the check report (--qa) is for {qa.get('output_sha256')}")
@@ -360,6 +399,104 @@ def derive_land_share(surface: Path, multiplier: float, parent_share: float, out
     return provenance
 
 
+def combine_costs(plant: pd.DataFrame, water: pd.DataFrame, tolerance_pct: float = 1e-8) -> pd.DataFrame:
+    """The result table plant with the price of water (water_cost_usd_per_m3) of the result table
+    water, and the water cost, totals and headline shares that follow, computed as
+    model/accounting.py computes them: water cost = price x water use x production x exchange rate;
+    LCOA = (plant objective + water + land) / production; the four plant splits scale with the
+    plant's share of the headline and other_cost_pct is the residual. The shares of the plant cost
+    (tech_share_*, capital_cost_share_pct) and every other column stay the plant's. The rows also
+    name the run that set the water price (water_cost_scenario_id, water_cost_run_id).
+
+    Both tables must hold the same cells in the same order, with the same production, water use
+    per tonne and exchange rate, and with the site costs in the headline LCOA."""
+    missing = sorted((set(COMBINE_REQUIRED) - set(plant)) | (set(COMBINE_REQUIRED) - set(water)))
+    if missing:
+        raise ValueError(f"the result tables lack the columns {missing}")
+    key = ["latitude", "longitude"]
+    if len(plant) != len(water) or not np.array_equal(plant[key].to_numpy(float), water[key].to_numpy(float)):
+        raise ValueError("the plant and water result tables must hold the same cells in the same order")
+    for role, frame in (("plant", plant), ("water", water)):
+        if not (frame.currency.eq("EUR").all() and frame.site_cost_source_currency.eq("USD").all()):
+            raise ValueError(f"the {role} result table must give its costs in EUR and its site costs in USD")
+        if not frame.site_costs_in_headline.astype(str).str.lower().isin(["true", "1"]).all():
+            raise ValueError(f"the {role} result table leaves its site costs out of the headline LCOA in some rows")
+    for column in ("annual_ammonia_production_t", "water_usage_m3_per_t_nh3", "site_cost_source_to_output_fx"):
+        if not np.allclose(plant[column].to_numpy(float), water[column].to_numpy(float), rtol=1e-12, atol=0.0):
+            raise ValueError(f"the plant and water result tables differ in {column}")
+    out = plant.copy()
+    production, fx = plant.annual_ammonia_production_t, plant.site_cost_source_to_output_fx
+    out[WATER_PRICE] = water[WATER_PRICE].to_numpy()
+    out["water_cost_usd_per_t"] = out[WATER_PRICE] * plant.water_usage_m3_per_t_nh3
+    out["water_cost_usd_per_year"] = out.water_cost_usd_per_t * production
+    out["water_cost_eur_per_year"] = out.water_cost_usd_per_year * fx
+    out["water_cost_eur_per_t"] = out.water_cost_eur_per_year / production
+    if not np.allclose(out.water_cost_eur_per_t.to_numpy(), water.water_cost_eur_per_t.to_numpy(float), rtol=1e-9, atol=1e-9):
+        raise ValueError(f"the water result table's water_cost_eur_per_t does not follow from its {WATER_PRICE}")
+    out["site_cost_eur_per_year"] = out.water_cost_eur_per_year + plant.land_cost_eur_per_year
+    plant_cost = plant.plant_objective_cost_eur_per_year
+    headline = plant_cost + out.site_cost_eur_per_year
+    out["total_cost_eur_per_year"] = headline
+    out["lcoa_eur_per_t"] = headline / production
+    if "lcoa_gridless_eur_per_t" in out:
+        out["lcoa_gridless_eur_per_t"] = out.lcoa_eur_per_t.where(plant.lcoa_gridless_eur_per_t.notna())
+    if "headline_cost_identity_residual_eur_per_year" in out:
+        out["headline_cost_identity_residual_eur_per_year"] = headline - (plant_cost + out.site_cost_eur_per_year)
+    plant_pct = plant_cost / headline * 100.0
+    for column in HEADLINE_PLANT_SPLIT_KEYS:
+        out[column] = plant[column] * plant_pct / plant.plant_cost_pct
+    out["plant_cost_pct"] = plant_pct
+    out["water_cost_pct"] = out.water_cost_eur_per_year / headline * 100.0
+    out["land_cost_pct"] = plant.land_cost_eur_per_year / headline * 100.0
+    other = 100.0 - out[[*HEADLINE_PLANT_SPLIT_KEYS, "water_cost_pct", "land_cost_pct"]].sum(axis=1)
+    if (other < -tolerance_pct).any():
+        raise ValueError(f"the headline shares exceed 100 % in {int((other < -tolerance_pct).sum())} rows")
+    out["other_cost_pct"] = other.clip(lower=0.0)
+    out["headline_cost_share_total_pct"] = out[[*HEADLINE_PLANT_SPLIT_KEYS, "other_cost_pct", "water_cost_pct", "land_cost_pct"]].sum(axis=1)
+    out["headline_cost_share_residual_pct"] = 100.0 - out.headline_cost_share_total_pct
+    out["water_cost_scenario_id"] = water.scenario_id.to_numpy()
+    out["water_cost_run_id"] = water.run_id.to_numpy()
+    return out
+
+
+def combine_surfaces(args) -> dict:
+    """``combine``: checks both parents as export checks a surface (read_checked_surface), writes
+    combine_costs of the two as global_run_results.csv with provenance.json to a new
+    --output-dir, and returns the provenance."""
+    frames, records = {}, {}
+    for role in ("plant", "water"):
+        surface, qa_path, manifest_path = (Path(getattr(args, f"{role}_{name}")) for name in ("surface", "qa", "manifest"))
+        frame, qa, _, identity, derivation = read_checked_surface(
+            surface, qa_path, manifest_path, args.allow_diagnostic, getattr(args, f"{role}_derived_provenance", None))
+        frames[role] = frame
+        records[role] = {**identity, "stage": qa["stage"], "derivation": derivation,
+                         "surface": {"path": str(surface.resolve()), "sha256": digest(surface)},
+                         "qa": {"path": str(qa_path.resolve()), "sha256": digest(qa_path), "output_sha256": qa["output_sha256"]},
+                         "manifest": {"path": str(manifest_path.resolve()), "sha256": digest(manifest_path)}}
+    combined = combine_costs(frames["plant"], frames["water"])
+    output_dir = Path(args.output_dir)
+    output_dir.mkdir(parents=True, exist_ok=False)
+    out = output_dir / "global_run_results.csv"
+    combined.to_csv(out, index=False)
+    provenance = {
+        "schema_version": 1,
+        "kind": COST_COMBINATION,
+        "rule": f"the plant parent's result table (designs, plant costs, capacities, ids) with the water parent's {WATER_PRICE}; "
+                "the water cost, totals and headline shares recomputed as model/accounting.py computes them",
+        "justification": "water does not enter the solve: model/accounting.py adds its cost to the plant's after the solve",
+        "water_pipeline_note": "the water parent's price of water includes its construction factors on the water pipeline's "
+                               "capital (model/site_costs.py, site_cost_table)",
+        "plant_parent": records["plant"], "water_parent": records["water"],
+        "columns_from_water_parent": [WATER_PRICE],
+        "columns_recomputed": [column for column in RECOMPUTED if column in combined.columns],
+        "columns_added": ["water_cost_scenario_id", "water_cost_run_id"],
+        "combiner_sha256": digest(__file__),
+        "output": {"path": str(out.resolve()), "sha256": digest(out), "rows": int(len(combined))},
+    }
+    write_json(output_dir / "provenance.json", provenance)
+    return provenance
+
+
 def main(argv: list[str] | None = None) -> None:
     parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     commands = parser.add_subparsers(dest="command", required=True)
@@ -388,9 +525,19 @@ def main(argv: list[str] | None = None) -> None:
     d.add_argument("--output-dir", type=Path, required=True)
     d.add_argument("--protected-areas", type=Path, default=None,
                    help="a sea run's surface: leave the protected share of each cell's water out too (inputs/site_costs/protected_areas.csv)")
+    c = commands.add_parser("combine", help="one run's plants with another run's water cost")
+    for role in ("plant", "water"):
+        for name in ("surface", "qa", "manifest"):
+            c.add_argument(f"--{role}-{name}", type=Path, required=True)
+        c.add_argument(f"--{role}-derived-provenance", type=Path, default=None,
+                       help=f"provenance.json of the {role} parent when it is a post-hoc variant (--{role}-qa then identifies its parent)")
+    c.add_argument("--allow-diagnostic", action="store_true")
+    c.add_argument("--output-dir", type=Path, required=True)
     args = parser.parse_args(argv)
     if args.command == "export":
         export(args)
+    elif args.command == "combine":
+        print(json.dumps(combine_surfaces(args), indent=2))
     else:
         print(json.dumps(derive_land_share(args.surface, args.multiplier, args.parent_share, args.output_dir,
                                            protected_areas=args.protected_areas), indent=2))

@@ -7,9 +7,12 @@ import tempfile
 from types import SimpleNamespace
 import unittest
 
+import numpy as np
 import pandas as pd
 
-from model.suppliers import CAPACITY, ELECTRICITY_COSTS, check_table_identity, convert, derive_land_share, verify_derivation
+from model.accounting import HEADLINE_PLANT_SPLIT_KEYS
+from model.suppliers import (CAPACITY, COST_COMBINATION, ELECTRICITY_COSTS, check_table_identity, combine_costs, convert,
+                             derive_land_share, verify_derivation)
 from model import suppliers
 
 
@@ -84,6 +87,18 @@ class DerivationTest(unittest.TestCase):
         with self.assertRaises(ValueError):
             verify_derivation(dict(prov, kind="something"), {"output_sha256": "abc"}, "def")
 
+    def test_a_combination_must_match_its_plant_parents_qa_and_output(self):
+        # the plant parent may itself be a variant: its check report is the one the export takes
+        prov = {"kind": COST_COMBINATION, "rule": "r", "plant_parent": {"qa": {"output_sha256": "abc"}},
+                "water_parent": {"qa": {"output_sha256": "xyz"}}, "columns_from_water_parent": ["water_cost_usd_per_m3"],
+                "columns_recomputed": ["lcoa_eur_per_t"], "columns_added": [], "water_pipeline_note": "n",
+                "output": {"path": "o", "sha256": "def"}}
+        self.assertEqual(verify_derivation(prov, {"output_sha256": "abc"}, "def")["water_parent"]["qa"]["output_sha256"], "xyz")
+        with self.assertRaisesRegex(ValueError, "takes its plants from a run"):  # the water parent's report
+            verify_derivation(prov, {"output_sha256": "xyz"}, "def")
+        with self.assertRaises(ValueError):
+            verify_derivation(prov, {"output_sha256": "abc"}, "other")
+
 
 class LandShareTest(unittest.TestCase):
     def test_capacities_scale_and_costs_stay(self):
@@ -136,6 +151,17 @@ class TableIdentityTest(unittest.TestCase):
             check_table_identity(frame, self.manifest)
 
 
+def write_run(folder, name, frame):
+    """A result table with the run record and passed check report of a global run."""
+    surface, manifest, qa = (folder / f"{name}_{kind}" for kind in ("surface.csv", "manifest.json", "qa.json"))
+    frame.to_csv(surface, index=False)
+    manifest.write_text(json.dumps({"scenario": {"id": frame.scenario_id.iloc[0]}, "run_id": frame.run_id.iloc[0],
+                                    "execution": {"capacity_rule": "scaled_reference_design"}}))
+    qa.write_text(json.dumps({"status": "passed", "output_sha256": suppliers.digest(surface), "manifest_sha256": suppliers.digest(manifest),
+                              "stage": "global", "full_year_required": True, "expected_row_count": len(frame), "row_count": len(frame)}))
+    return surface, manifest, qa
+
+
 class SeaSupplierTests(unittest.TestCase):
     def setUp(self):
         base = {"country": None, "lcoa_eur_per_t": 500., CAPACITY: 4e6, "annual_ammonia_production_t": 1e6, "currency": "EUR",
@@ -161,13 +187,7 @@ class SeaSupplierTests(unittest.TestCase):
         self.assertEqual(list(sea.columns)[-1], "Electricity_Cost_Frac")
 
     def _write(self, folder, name, frame):
-        surface, manifest, qa = (folder / f"{name}_{kind}" for kind in ("surface.csv", "manifest.json", "qa.json"))
-        frame.to_csv(surface, index=False)
-        manifest.write_text(json.dumps({"scenario": {"id": frame.scenario_id.iloc[0]}, "run_id": frame.run_id.iloc[0],
-                                        "execution": {"capacity_rule": "scaled_reference_design"}}))
-        qa.write_text(json.dumps({"status": "passed", "output_sha256": suppliers.digest(surface), "manifest_sha256": suppliers.digest(manifest),
-                                  "stage": "global", "full_year_required": True, "expected_row_count": len(frame), "row_count": len(frame)}))
-        return surface, manifest, qa
+        return write_run(folder, name, frame)
 
     def test_export_joins_a_land_and_a_sea_run(self):
         with tempfile.TemporaryDirectory() as directory:
@@ -262,6 +282,104 @@ class SeaSupplierTests(unittest.TestCase):
             table, record = self._export_land(Path(directory), land)
         self.assertEqual(list(table.iso3), ["GBR", "IRL"])
         self.assertEqual(record["country_relabel"]["cells_relabelled"], 0)
+
+
+def result_table(plant_eur_per_t, water_usd_per_m3, capacity, scenario_id, run_id, cells=((54, -4), (53, -8))):
+    """A result table whose costs follow model/accounting.py: 1 Mt/yr, 1.5 m3 of water per tonne at
+    0.5 EUR per USD; the plant objective splits into build 10 %, technology 50 %, O&M 20 %,
+    interest 15 % and 5 % other."""
+    production, usage, fx = 1e6, 1.5, 0.5
+    plant, water = plant_eur_per_t * production, water_usd_per_m3 * usage * production * fx
+    headline = plant + water
+    plant_pct = plant / headline * 100
+    rows = [{"latitude": lat, "longitude": lon, "country": "United Kingdom", "scenario_id": scenario_id, "run_id": run_id,
+             "currency": "EUR", "site_cost_source_currency": "USD", "site_costs_in_headline": True,
+             "site_cost_source_to_output_fx": fx, "annual_ammonia_production_t": production,
+             "plant_objective_cost_eur_per_year": plant, "lcoa_plant_eur_per_t": plant_eur_per_t,
+             "water_cost_usd_per_m3": water_usd_per_m3, "water_usage_m3_per_t_nh3": usage,
+             "water_cost_usd_per_t": water_usd_per_m3 * usage, "water_cost_usd_per_year": water_usd_per_m3 * usage * production,
+             "water_cost_eur_per_year": water, "water_cost_eur_per_t": water / production,
+             "land_cost_eur_per_year": 0.0, "land_cost_eur_per_t": 0.0, "site_cost_eur_per_year": water,
+             "total_cost_eur_per_year": headline, "lcoa_eur_per_t": headline / production, "lcoa_gridless_eur_per_t": headline / production,
+             "headline_cost_identity_residual_eur_per_year": 0.0, "plant_cost_pct": plant_pct,
+             "water_cost_pct": water / headline * 100, "land_cost_pct": 0.0,
+             **{key: share * plant_pct / 100 for key, share in zip(HEADLINE_PLANT_SPLIT_KEYS, (10.0, 50.0, 20.0, 15.0))},
+             "other_cost_pct": 5.0 * plant_pct / 100, "headline_cost_share_total_pct": 100.0, "headline_cost_share_residual_pct": 0.0,
+             "tech_share_wind_pct": 40.0, "capital_cost_share_pct": 70.0, CAPACITY: capacity, "grid_energy_mwh": 0,
+             "is_gridless_feasible": True, "is_full_year_result": True, "preferred_supplier_capacity_column": CAPACITY,
+             **dict.fromkeys(ELECTRICITY_COSTS, 50.0)} for lat, lon in cells]
+    return pd.DataFrame(rows)
+
+
+class CostCombinationTests(unittest.TestCase):
+    """combine: one run's plants with another run's water cost (water alone, construction alone)."""
+
+    def setUp(self):
+        # base-like plants at 300 EUR/t with water at 2 USD/m3; site-like plants at 400 EUR/t with water at 10 USD/m3
+        self.base = result_table(300.0, 2.0, 2e6, "base", "r1")
+        self.site = result_table(400.0, 10.0, 5e6, "site", "r2")
+
+    def test_the_plants_of_one_run_take_the_water_of_another(self):
+        combined = combine_costs(self.base, self.site).iloc[0]
+        water = 10.0 * 1.5 * 0.5  # 7.5 EUR/t
+        self.assertAlmostEqual(combined.water_cost_eur_per_t, water)
+        self.assertAlmostEqual(combined.lcoa_eur_per_t, 300.0 + water)
+        self.assertAlmostEqual(combined.lcoa_gridless_eur_per_t, 300.0 + water)
+        self.assertAlmostEqual(combined.total_cost_eur_per_year, (300.0 + water) * 1e6)
+        self.assertEqual(combined.lcoa_plant_eur_per_t, 300.0)
+        self.assertEqual(combined[CAPACITY], 2e6)  # the plant's capacity
+        self.assertAlmostEqual(combined.water_cost_pct, water / 307.5 * 100)
+        self.assertAlmostEqual(combined.plant_cost_pct, 300.0 / 307.5 * 100)
+        self.assertAlmostEqual(combined.build_cost_pct, 10.0 * 300.0 / 307.5)
+        self.assertAlmostEqual(combined.other_cost_pct, 5.0 * 300.0 / 307.5)
+        self.assertAlmostEqual(combined.headline_cost_share_total_pct, 100.0)
+        self.assertEqual((combined.tech_share_wind_pct, combined.capital_cost_share_pct), (40.0, 70.0))  # shares of the plant cost
+        self.assertEqual((combined.run_id, combined.water_cost_run_id, combined.water_cost_scenario_id), ("r1", "r2", "site"))
+
+    def test_a_run_with_its_own_water_is_unchanged(self):
+        again = combine_costs(self.site, self.site)
+        for column in self.site.columns:
+            if self.site[column].dtype.kind == "f":
+                np.testing.assert_allclose(again[column], self.site[column], rtol=1e-12, atol=1e-9, err_msg=column)
+
+    def test_the_two_tables_must_match(self):
+        for water, pattern in ((self.site.iloc[::-1], "same cells"),
+                               (self.site.assign(water_usage_m3_per_t_nh3=1.62), "water_usage_m3_per_t_nh3"),
+                               (self.site.assign(site_costs_in_headline=False), "out of the headline"),
+                               (self.site.assign(water_cost_eur_per_t=1.0), "does not follow")):
+            with self.subTest(pattern=pattern), self.assertRaisesRegex(ValueError, pattern):
+                combine_costs(self.base, water)
+
+    def test_export_takes_a_combined_table_against_its_plant_parents_report(self):
+        with tempfile.TemporaryDirectory() as directory:
+            folder = Path(directory)
+            base, base_manifest, base_qa = write_run(folder, "base", self.base)
+            site, site_manifest, site_qa = write_run(folder, "site", self.site)
+            provenance = suppliers.combine_surfaces(SimpleNamespace(
+                plant_surface=base, plant_qa=base_qa, plant_manifest=base_manifest, plant_derived_provenance=None,
+                water_surface=site, water_qa=site_qa, water_manifest=site_manifest, water_derived_provenance=None,
+                allow_diagnostic=False, output_dir=folder / "water_alone"))
+            reference = folder / "reference.csv"
+            pd.DataFrame({"country": ["United Kingdom"], "iso3": ["GBR"]}).to_csv(reference, index=False)
+            args = SimpleNamespace(surface=folder / "water_alone" / "global_run_results.csv", qa=site_qa, manifest=site_manifest,
+                                   country_reference=reference, output=folder / "out", allow_diagnostic=False, minimum_capacity=1.,
+                                   drop_unassigned=False, derived_provenance=folder / "water_alone" / "provenance.json",
+                                   scenario_id_override="water_alone")
+            with self.assertRaisesRegex(ValueError, "takes its plants from a run"):  # the water parent's report
+                suppliers.export(args)
+            args.qa, args.manifest = base_qa, base_manifest
+            with contextlib.redirect_stdout(io.StringIO()):
+                suppliers.export(args)
+            table = pd.read_csv(folder / "out" / suppliers.SUPPLIER_TABLE)
+            record = json.loads((folder / "out" / suppliers.SUPPLIER_PROVENANCE).read_text())
+            base_sha256 = suppliers.digest(base)
+        self.assertEqual(provenance["output"]["rows"], 2)
+        np.testing.assert_allclose(table.LCOA, 307.5 / suppliers.EUR2020_PER_USD2018)
+        self.assertEqual(list(table.Max_capacity), [2.0, 2.0])
+        self.assertEqual(record["derivation"]["kind"], COST_COMBINATION)
+        self.assertEqual(record["derivation"]["water_parent"]["run_id"], "r2")
+        self.assertEqual(record["derivation"]["plant_parent"]["surface"]["sha256"], base_sha256)
+        self.assertEqual((record["scenario_id"], record["parent_scenario_id"]), ("water_alone", "base"))
 
 
 class LegacyNetworkInterfaceTest(unittest.TestCase):

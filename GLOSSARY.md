@@ -20,7 +20,7 @@ runs, roles, network names, plant bundles and terms added 6 October 2026.
 | Runner | Description | How it runs |
 |---|---|---|
 | `green_lory` | A global surface: the green-lory plant optimised at every cell, with LCOA, design and capacity per cell | `arc/submit_lory_sequence.sh --scenario <run id>` (smoke, diagnostic, global stages), which calls `model/run_global.py` |
-| `derived` | No new solve: the parent run's LCOA and designs with another land share or capacity rule (`derived_from` names the parent) | post-processing script named in the entry |
+| `derived` | No new solve: the parent run's LCOA and designs with another land share or capacity rule (`derived_from` names the parent), or the parent's plants with another run's water cost (`water_from` names that run) | post-processing script named in the entry |
 | `legacy_lcoa` | The frozen lcoa-opt plant model (Salmon 2023) at the archived supplier cells | `legacy_lcoa/run_legacy_cells.py` through `arc/jobs/08_legacy_global.sh` |
 | `supply_pilot` | Finite-site supply curves at the three focal cells: the plant re-solved at increasing ammonia quantities with land enforced inside the solve, giving cost against quantity | `reconciliation/supply_pilot/run_supply_pilot.py` through `arc/jobs/06_land_supply_pilot.sh` |
 | network | A green-porpoise shipping network built on one supplier table (the `networks` section) | `legacy_gpo/arc/submit_network_run.sh` of a green-porpoise release (`src/legacy_gpo/` in the repository, linked here as `legacy_gpo/`) |
@@ -81,6 +81,7 @@ The four networks of 28 September (key runs) have no letter; their ids are
 | `land_table`, `land_table_sha256` | Land table (path below the ARC campaign root) and its hash; passed with `--land-csv` |
 | `land_constraint`, `capacity_rule`, `land_allocation` | See [Run options](#run-options) |
 | `derived_from` | Parent run of a `derived` entry |
+| `water_from` | A `derived` entry's second parent, whose price of water replaces the parent's (`python -m model.suppliers combine`); the parent keeps its designs, plant costs and capacities |
 | `source`, `harness`, `cells`, `annuity`, `release` | Legacy runs: frozen source, harness command, cell lists, annuity convention, ARC release |
 | `config` | Supply pilots: the experiment configuration |
 | `report_name` | Networks: the name the September reports used (table above) |
@@ -139,6 +140,7 @@ call them C2, S1, F and S2, and `base_4h` C1.
 | `wacc5`, `ameli`, `amelired`, `amelilc`, `hatton` | uniform 5 % WACC; Ameli reduced WACC by country (`ameli` in key run 2; `amelired` in the reconciling run and the campaign's `finance` and `all` from 11 to 26 November 2026, then a sensitivity); Ameli low-carbon (current) WACC by country (the campaign's `finance` and `all` from 14 October to 11 November 2026, then a sensitivity); Luke Hatton's rates by country and technology (the campaign's `finance` and `all` from 26 November 2026) |
 | `bflat`, `bspat` | site-cost multipliers 1 everywhere, or the site-cost table's: remote factor, cold, slope, depth and labour |
 | `wflat`, `wspat`, `wnone` | uniform baseline water (2 EUR2020/m³ from 24 Sep 2026), spatial water, no water cost |
+| `bflat_wspat`, `bspat_wflat` | the campaign's water alone and construction alone, derived without a new solve (`water_from`): base's plants with site's water cost, and site's plants with base's water cost; site's water cost includes its construction factors on the water pipeline's capital, so water alone carries that part of the construction cost |
 | `land20c`, `land2c`, `land20oct`, `land100oct`, `land2sw`, `landleg2`, `landleg2c`, `landarch` | land share and land build (`100` all the land that the land rules leave, `c` centred build of 23 Sep 2026, `oct` the October build of 8 Oct 2026 with slope classes up to 20 degrees and protected land counted on land only, `sw` the mislabelled September build, `leg` the legacy land step or the stated method, `arch` the archived capacity column) |
 | `fixed`, `track`, `both` | PV technologies offered |
 | `4h` | four-hour weather step (default is hourly) |

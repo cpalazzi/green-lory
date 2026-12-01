@@ -128,6 +128,9 @@ def load_runs(path: str | Path = RUNS_FILE) -> dict[str, dict[str, Any]]:
             _validate_green_lory_run(run_id, run)
         if run["runner"] == "derived" and run.get("derived_from") not in entries:
             raise RunDefinitionError(f"Run {run_id}: derived_from must name another run in {path}")
+        # a combination (model/suppliers.py combine): the plants of derived_from with the water cost of water_from
+        if "water_from" in run and (run["runner"] != "derived" or run["water_from"] not in entries or run["water_from"] == run_id):
+            raise RunDefinitionError(f"Run {run_id}: water_from must name another run in {path}, on a derived run")
         runs[run_id] = run
     for run_id in runs:
         chain = [run_id]
@@ -210,6 +213,8 @@ def describe_entry(
         text += "\n\n# supplier table: " + "\n#   derived from ".join(steps)
     elif entry.get("runner") == "derived":
         text += "\n\n# derived from: " + " <- ".join(_lineage(entry_id, runs)[1:])
+        if entry.get("water_from"):
+            text += "\n# water cost from: " + entry["water_from"]
     return text
 
 

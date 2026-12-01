@@ -24,7 +24,7 @@ a run uses them:
 | `surface.py` | Running the plant over many cells, serially or in forked workers, with a numerical retry chain (`python -m model.surface --help`) |
 | `runs.py` | Run definitions (`../runs.yaml`) and the execution record (`../run_store.csv`); the `run_surface` arguments of a defined run |
 | `results.py` | Reading results by run id: surfaces, network suppliers, rows at the focal cells, coast against inland; the maps, supply curves and tables of `../notebooks/results.ipynb` (`plot_maps`, `plot_supply_curves`, `summary_table`); `lowest_feasible_plant` gives one plant per cell from a land and a sea run, for combined maps |
-| `suppliers.py` | A QA-passed surface as a supplier table of the green-porpoise network model (`export`), and post-hoc land-share variants (`derive`); the network runs in the green-porpoise repository A sea run joins with `--sea-surface`, its plants as separate suppliers. |
+| `suppliers.py` | A QA-passed surface as a supplier table of the green-porpoise network model (`export`), post-hoc land-share variants (`derive`), and one run's plants with another run's water cost (`combine`: water alone, construction alone); the network runs in the green-porpoise repository. A sea run joins with `--sea-surface`, its plants as separate suppliers. |
 | `cli.py` | The `green-lory` command: `list`, `show`, `table`, `status`, `path`, `run`, `map`, `site-costs`, `shell` |
 
 `plants/ammonia_plant_1mt/` is the plant; its README lists what the bundle fixes and what each

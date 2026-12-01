@@ -118,6 +118,8 @@ class RunDefinitionsTest(unittest.TestCase):
         for document, pattern in (
             ({"runs": {"base": run, "d": {**derived, "derived_from": "missing"}}}, "derived_from"),
             ({"runs": {"base": run, "d": {**derived, "derived_from": "d"}}}, "forms a cycle"),
+            ({"runs": {"base": run, "d": {**derived, "water_from": "missing"}}}, "water_from"),
+            ({"runs": {"base": {**run, "water_from": "d"}, "d": derived}}, "water_from"),
             ({"runs": {"base": run}, "networks": {"n": {"supplier_run": "missing"}}}, "supplier_run 'missing'"),
             ({"runs": {"base": run}, "networks": {"n": {"supplier_run": "base", "sea_supplier_run": "sea"}}},
              "sea_supplier_run 'sea'"),
