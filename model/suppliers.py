@@ -11,6 +11,11 @@
   A sea run's surface can join it (``--sea-surface``): a coastal cell's land and sea plants are
   separate suppliers, so a sea plant's ``Index`` ends in ``_sea``, and its country is its economic
   zone's sovereign (inputs/site_costs/sea_zones.csv), XIW in international waters.
+  ``--cell-countries`` relabels the land plants with the covering country of each cell
+  (inputs/cells/cell_countries.csv), the country the runs report since 13 November 2026, so that
+  a run made before then is exported with the same countries as the runs after it; the
+  provenance file counts the cells it relabels. Costs do not depend on the label in ``base`` and
+  ``site``, which take one interest rate everywhere.
 - ``derive``: a land-share variant of a QA-passed surface without a new solve. Under
   ``land_constraint: after_solve`` the plant design and LCOA do not depend on the land share;
   only the scaled-design capacities do, and linearly. So the 2 % variant of a 20 % surface is
@@ -24,13 +29,14 @@
     python -m model.suppliers derive --surface <merged csv> --multiplier 0.1 --parent-share 0.20 \
         --output-dir <new dir> [--protected-areas inputs/site_costs/protected_areas.csv]
     python -m model.suppliers export --surface <csv> --qa <validation.json> --manifest <manifest.json> \
-        --country-reference inputs/cells/country_reference_20260928_v1.csv --minimum-capacity 1 --drop-unassigned \
-        --output <new dir>
+        --country-reference inputs/cells/country_reference_20261113_v1.csv --cell-countries inputs/cells/cell_countries.csv \
+        --minimum-capacity 1 --drop-unassigned --output <new dir>
 
-The network itself runs in the green-porpoise repository (``src/legacy_gpo/``; linked here,
-untracked, as ``legacy_gpo/``), which reads ``suppliers_USD2018.csv`` and its provenance file
-(``--supplier-table``). Exports written before 30 October 2026 name the provenance file
-``contract.json``.
+The network itself runs in the green-porpoise repository. Its linopy model
+(``src/green_porpoise/``) reads ``suppliers_USD2018.csv`` and checks the provenance file beside it
+(``inputs.read_supplier_table``), as the published model does (``src/legacy_gpo/``, linked here,
+untracked, as ``legacy_gpo/``; ``--supplier-table``). Exports written before 30 October 2026 name
+the provenance file ``contract.json``.
 """
 from __future__ import annotations
 
@@ -81,6 +87,16 @@ def _zone_countries(positive, zones, reference):
     iso = held.eez_iso3.fillna(INTERNATIONAL_WATERS_ISO3)
     names = reference.drop_duplicates("iso3").set_index("iso3").country.to_dict() | {INTERNATIONAL_WATERS_ISO3: INTERNATIONAL_WATERS}
     return pd.Series(iso.to_numpy(), index=positive.index), pd.Series(iso.map(names).fillna(iso).to_numpy(), index=positive.index)
+
+
+def covering_countries(frame, cell_table):
+    """Each cell's covering country, the country covering most of the cell, as the runs report it
+    since 13 November 2026 (model/surface.py, covering_countries): None where no country polygon
+    touches the cell (assignment ``nearest`` in the cell-country table) or the table lacks it."""
+    covered = cell_table[cell_table["assignment"] == "overlap"]
+    names = dict(zip(zip(covered.latitude.round(4), covered.longitude.round(4)), covered.country))
+    cells = zip(frame.latitude.round(4), frame.longitude.round(4))
+    return pd.Series([names.get(cell) for cell in cells], index=frame.index, dtype=object)
 
 
 def convert(frame, country_reference, minimum_capacity=0., drop_unassigned=False, sea_zones=None):
@@ -228,7 +244,23 @@ def export(args):
         provenance_ids["parent_scenario_id"] = identity["scenario_id"]
     minimum = getattr(args, "minimum_capacity", 0.)
     drop_unassigned = bool(getattr(args, "drop_unassigned", False))
-    unassigned_mask = frame.country.isna() & (frame[CAPACITY] >= minimum * 1e6) & (frame[CAPACITY] > 0)
+    exported = (frame[CAPACITY] >= minimum * 1e6) & (frame[CAPACITY] > 0)
+    relabel = None
+    if getattr(args, "cell_countries", None) is not None:
+        covering = covering_countries(frame, pd.read_csv(args.cell_countries))
+        changed = ~((frame.country == covering) | (frame.country.isna() & covering.isna()))
+        # a run with rates by country chose each plant's rates by the countries it ran with
+        rates = frame[[column for column in frame.columns if column.startswith("interest_rate")]].apply(pd.to_numeric, errors="coerce")
+        varying = list(rates.columns[(rates.max() - rates.min()).fillna(0.0) > 1e-9])
+        if changed.any() and varying:
+            raise ValueError(f"--cell-countries would relabel {int(changed.sum())} cells of a run whose rates vary by cell "
+                             f"({varying[0]}, ...); its rates were chosen by the countries it was run with")
+        relabel = {"rule": "covering country of each cell (assignment overlap), as model/surface.py covering_countries; "
+                           "none where no country polygon touches the cell",
+                   "path": str(Path(args.cell_countries).resolve()), "sha256": digest(args.cell_countries),
+                   "cells_relabelled": int(changed.sum()), "cells_relabelled_at_or_above_cutoff": int((changed & exported).sum())}
+        frame = frame.assign(country=covering)
+    unassigned_mask = frame.country.isna() & exported
     reference = pd.read_csv(args.country_reference)
     supplier = convert(frame, reference, minimum, drop_unassigned=drop_unassigned)
     land_suppliers = len(supplier)
@@ -263,6 +295,7 @@ def export(args):
         "minimum_capacity_Mt_per_year": minimum,
         "excluded_positive_below_cutoff_rows": int(((frame[CAPACITY] > 0) & (frame[CAPACITY] < minimum * 1e6)).sum()),
         "derivation": derivation,
+        "country_relabel": relabel,
         "scenario_id_override": getattr(args, "scenario_id_override", None),
         "unassigned_country_policy": "dropped" if drop_unassigned else "rejected",
         "dropped_unassigned_rows_at_or_above_cutoff": int(unassigned_mask.sum()) if drop_unassigned else 0,
@@ -339,6 +372,9 @@ def main(argv: list[str] | None = None) -> None:
     p.add_argument("--scenario-id-override", default=None, help="scenario id recorded for a derived surface (e.g. the 2 %% variant)")
     p.add_argument("--drop-unassigned", action="store_true",
                    help="Drop cells without a country polygon (NaN country) instead of rejecting the export; counted in the provenance file")
+    p.add_argument("--cell-countries", type=Path, default=None,
+                   help="relabel the land plants with the covering country of each cell in this table "
+                        "(inputs/cells/cell_countries.csv), as the runs since 13 November 2026 report it")
     for name in ("sea-surface", "sea-qa", "sea-manifest"):
         p.add_argument(f"--{name}", type=Path, default=None, help="a sea run's plants, as further suppliers")
     p.add_argument("--sea-derived-provenance", type=Path, default=None,

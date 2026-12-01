@@ -220,6 +220,49 @@ class SeaSupplierTests(unittest.TestCase):
         self.assertEqual(record["sea"]["derivation"]["multiplier"], 5.0)
         self.assertEqual(record["sea"]["derivation"]["parent_surface"]["sha256"], provenance["parent_surface"]["sha256"])
 
+    def _export_land(self, folder, land, drop_unassigned=True):
+        # the land plants alone, relabelled by a cell-country table of three cells: two that a
+        # country covers and one that only lies nearest to one
+        surface, manifest, qa = self._write(folder, "land", land)
+        reference, cells = folder / "reference.csv", folder / "cells.csv"
+        pd.DataFrame({"country": ["United Kingdom", "Ireland"], "iso3": ["GBR", "IRL"]}).to_csv(reference, index=False)
+        pd.DataFrame({"latitude": [54, 53, 59], "longitude": [-4, -8, -30], "iso3": ["GBR", "IRL", "ISL"],
+                      "country": ["United Kingdom", "Ireland", "Iceland"], "assignment": ["overlap", "overlap", "nearest"],
+                      "distance_km": [0.0, 0.0, 150.0]}).to_csv(cells, index=False)
+        args = SimpleNamespace(surface=surface, qa=qa, manifest=manifest, country_reference=reference, output=folder / "out",
+                               allow_diagnostic=False, minimum_capacity=1., drop_unassigned=drop_unassigned, cell_countries=cells)
+        with contextlib.redirect_stdout(io.StringIO()):
+            suppliers.export(args)
+        return (pd.read_csv(folder / "out" / suppliers.SUPPLIER_TABLE),
+                json.loads((folder / "out" / suppliers.SUPPLIER_PROVENANCE).read_text()))
+
+    def test_export_relabels_the_land_plants_with_their_covering_country(self):
+        # a run labelled before 13 November 2026 takes the covering country of each cell; a cell
+        # that no country covers loses its country, and --drop-unassigned its plant
+        land = pd.concat([self.land, self.land.assign(latitude=53, longitude=-8), self.land.assign(latitude=59, longitude=-30)],
+                         ignore_index=True)
+        with tempfile.TemporaryDirectory() as directory:
+            table, record = self._export_land(Path(directory), land)
+        self.assertEqual(list(table.iso3), ["GBR", "IRL"])
+        self.assertEqual(list(table.country), ["United Kingdom", "Ireland"])
+        self.assertEqual(record["country_relabel"]["cells_relabelled"], 2)
+        self.assertEqual(record["country_relabel"]["cells_relabelled_at_or_above_cutoff"], 2)
+        self.assertEqual(record["dropped_unassigned_rows_at_or_above_cutoff"], 1)
+
+    def test_a_run_with_rates_by_country_keeps_its_countries(self):
+        # relabelling would separate a plant's rate from the country that chose it
+        land = pd.concat([self.land.assign(interest_rate_solar=0.04),
+                          self.land.assign(latitude=53, longitude=-8, interest_rate_solar=0.06)], ignore_index=True)
+        with tempfile.TemporaryDirectory() as directory:
+            with self.assertRaisesRegex(ValueError, "rates vary by cell"):
+                self._export_land(Path(directory), land)
+        # labelled as the cell table labels it, the run passes unchanged
+        land.loc[1, "country"] = "Ireland"
+        with tempfile.TemporaryDirectory() as directory:
+            table, record = self._export_land(Path(directory), land)
+        self.assertEqual(list(table.iso3), ["GBR", "IRL"])
+        self.assertEqual(record["country_relabel"]["cells_relabelled"], 0)
+
 
 class LegacyNetworkInterfaceTest(unittest.TestCase):
     """The table green-lory exports is one the published network accepts (needs the legacy_gpo link)."""
