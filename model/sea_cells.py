@@ -15,7 +15,7 @@ the land run and a sea plant in the sea run:
   over the YAML's onshore costs, and plant_multiplier scales every other technology.
 
 A cell holds a sea plant if enough of it is sea (sea_cells). Nothing is left out for ice: frozen
-sea counts as sea, and the cold rule prices it at the rule's latitudes. A cell's country is its
+sea counts as sea, and the cold factor prices it by the cell's coldest hour at sea. A cell's country is its
 economic zone; cells outside every zone are international waters. A finance run reads the rates
 of the zones, by cell (sea_finance_table).
 
@@ -36,11 +36,11 @@ from .parameters import file_record, parameter
 from .site_costs import (
     CELL_GEOGRAPHY_CSV,
     DEPTH_MULTIPLIER,
+    CELL_MIN_TEMPERATURE_CSV,
     LABOUR_MULTIPLIER,
-    REMOTE_BUILD_AT_ANCHOR,
     REMOTE_CITY_SIZE,
-    REMOTE_EQUIPMENT_AT_ANCHOR,
     _sha256,
+    cold_anchors,
     cold_rule,
     load_ports,
     remote_multiplier,
@@ -140,8 +140,11 @@ def sea_land_table(land_table: pd.DataFrame, cells: pd.DataFrame) -> pd.DataFram
 
 
 def sea_site_cost_table(cells: pd.DataFrame, ports: pd.DataFrame, *, wind_tech_cost: float, wind_build_cost: float,
-                        water_source_usd_per_m3: float) -> pd.DataFrame:
-    """The site costs of the sea cells: the columns of a land run's table (model/site_costs.py)."""
+                        water_source_usd_per_m3: float, temperatures: pd.DataFrame) -> pd.DataFrame:
+    """The site costs of the sea cells: the columns of a land run's table (model/site_costs.py),
+    the cold factor by each cell's coldest hour at sea (temperatures: model/weather_profiles.py's
+    min-temperature table)."""
+    sea_cold = cells[KEYS].merge(temperatures[[*KEYS, "sea_min_temperature_c"]], on=KEYS, how="left")["sea_min_temperature_c"]
     port_km, port_index = nearest_km(cells["latitude"], cells["longitude"], ports["lat"], ports["lon"])
     port_min = ports[f"travel_min_city_{REMOTE_CITY_SIZE}"].to_numpy()[port_index]
     travel_min, _ = travel_min_to_city(np.full(len(cells), np.nan), port_min, port_km, at_sea=True)
@@ -156,9 +159,11 @@ def sea_site_cost_table(cells: pd.DataFrame, ports: pd.DataFrame, *, wind_tech_c
         "nearest_port_id": ports["id"].to_numpy()[port_index],
         "travel_time_to_city_min": travel_min,
         "travel_time_source": "port",
-        "equipment_cost_multiplier": remote_multiplier(travel_min, REMOTE_EQUIPMENT_AT_ANCHOR),
-        "installation_multiplier": remote_multiplier(travel_min, REMOTE_BUILD_AT_ANCHOR),
-        "cold_multiplier": cold_rule(cells["latitude"], np.zeros(len(cells))),
+        # one remote factor on both parts, as on land (model/site_costs.py)
+        "equipment_cost_multiplier": remote_multiplier(travel_min),
+        "installation_multiplier": remote_multiplier(travel_min),
+        "min_temperature_c": sea_cold.to_numpy(),
+        "cold_multiplier": cold_rule(sea_cold.to_numpy(), cold_anchors(temperatures)),
         "plant_multiplier": cells["depth_class"].map(PLANT_MULTIPLIERS).to_numpy(),
         "wind_equipment_ratio": equipment_ratio,
         "wind_build_ratio": build_ratio,
@@ -179,7 +184,7 @@ def flat_site_cost_table(table: pd.DataFrame) -> pd.DataFrame:
     """A flat run's site costs at sea (bflat): wind and the plant at their depth-class costs, the
     base costs of a plant at sea, without the location factors that a bspat run adds on top."""
     return table.assign(equipment_cost_multiplier=1.0, installation_multiplier=1.0, cold_multiplier=1.0,
-                        slope_multiplier=1.0, depth_multiplier=1.0, labour_multiplier=1.0)
+                        slope_multiplier=1.0, depth_multiplier=1.0, labour_multiplier=1.0).drop(columns="min_temperature_c")
 
 
 def sea_finance_table(cells: pd.DataFrame, by_country: pd.DataFrame,
@@ -211,7 +216,8 @@ def sea_finance_table(cells: pd.DataFrame, by_country: pd.DataFrame,
 
 def write_sea_inputs(land_csv: Path, land_output: Path, site_costs_output: Path, locations_output: Path, *,
                      tech_yaml: Path = DEFAULT_TECH_YAML, geography_csv: Path = CELL_GEOGRAPHY_CSV,
-                     elevation_csv: Path = CELL_ELEVATION_CSV, zones_csv: Path = SEA_ZONES_CSV,
+                     elevation_csv: Path = CELL_ELEVATION_CSV, temperature_csv: Path = CELL_MIN_TEMPERATURE_CSV,
+                     zones_csv: Path = SEA_ZONES_CSV,
                      ports_csv: Path = PORT_TRAVEL_TIMES_CSV, protected_csv: Path = PROTECTED_AREAS_CSV,
                      finance_csv: Path | None = None, finance_output: Path | None = None,
                      flat_site_costs_output: Path | None = None) -> pd.DataFrame:
@@ -223,7 +229,8 @@ def write_sea_inputs(land_csv: Path, land_output: Path, site_costs_output: Path,
     wind = load_tech_inputs(tech_yaml)["wind"]
     table = sea_site_cost_table(cells, load_ports(ports_csv), wind_tech_cost=float(wind["tech_cost_per_mw"]),
                                 wind_build_cost=float(wind["build_cost_per_mw"]),
-                                water_source_usd_per_m3=float(load_tech_meta(tech_yaml)["water_cost_baseline_usd_per_m3"]))
+                                water_source_usd_per_m3=float(load_tech_meta(tech_yaml)["water_cost_baseline_usd_per_m3"]),
+                                temperatures=pd.read_csv(temperature_csv))
     outputs = [land_output, site_costs_output, locations_output] + ([flat_site_costs_output] if flat_site_costs_output else [])
     for path in outputs:
         path.parent.mkdir(parents=True, exist_ok=True)
@@ -240,7 +247,8 @@ def write_sea_inputs(land_csv: Path, land_output: Path, site_costs_output: Path,
         "outputs": {path.name: _sha256(path) for path in outputs},
         "inputs": {name: {"path": str(path), "sha256": _sha256(path)}
                    for name, path in (("land_table", land_csv), ("tech_yaml", tech_yaml), ("cell_geography", geography_csv),
-                                      ("cell_elevation", elevation_csv), ("sea_zones", zones_csv), ("port_travel_times", ports_csv),
+                                      ("cell_elevation", elevation_csv), ("cell_min_temperature", temperature_csv),
+                                      ("sea_zones", zones_csv), ("port_travel_times", ports_csv),
                                       ("protected_areas", protected_csv))},
         "parameters_yaml": file_record(),
     }

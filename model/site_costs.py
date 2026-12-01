@@ -3,13 +3,14 @@
 For each onshore cell of a land table, site_cost_table() gives
 
 - equipment_cost_multiplier, on the equipment part of every technology's overnight cost
-  (tech_cost_per_mw), and installation_multiplier, on the build part (build_cost_per_mw): the
-  remote factor, which rises with log2(1 + d), d the travel time in days from a city of at least
-  20,000 people, through a value at the anchor, a fly-in community (remote_multiplier). Every
-  point gets one: the travel time is the raster's, or the nearest port's plus the sea leg
+  (tech_cost_per_mw), and installation_multiplier, on the build part (build_cost_per_mw): one
+  remote factor on both, which rises with log(1 + d), d the travel time in days from a city of at
+  least 20,000 people, through its value at the anchor, a fly-in community (remote_multiplier).
+  Every point gets one: the travel time is the raster's, or the nearest port's plus the sea leg
   (travel_min_to_city; travel_time_source records which);
-- cold_multiplier, on both parts of every technology: at high latitude or altitude (cold_rule),
-  the altitude being the mean of the cell's land (cell_elevation.csv);
+- cold_multiplier, on both parts of every technology: by the cell's coldest hour of the weather
+  year on its land (cold_rule; cell_min_temperature.csv), between the coldest hours of the two
+  plants whose costs give the multiplier;
 - slope_multiplier, on the build part of PV and wind only: the mean factor of the slope classes
   of the land the plant's share takes, flattest first (SLOPE_CLASS_FACTORS);
 - depth_multiplier and labour_multiplier, both 1 (inputs/parameters.yaml): the table covers
@@ -46,7 +47,7 @@ import pandas as pd
 
 from .config import DEFAULT_TECH_YAML, SITE_COSTS_DIR, SLOPE_CLASS_COLUMNS, repo_path
 from .parameters import eur2020_per, file_record, parameter
-from .site_geography import CELL_ELEVATION_CSV, PORT_TRAVEL_TIMES_CSV, nearest_km
+from .site_geography import PORT_TRAVEL_TIMES_CSV, nearest_km
 
 CELL_GEOGRAPHY_CSV = SITE_COSTS_DIR / "cell_geography.csv"
 ONSHORE_LAND_PCT_MIN = 1e-6
@@ -56,14 +57,16 @@ MINUTES_PER_DAY = 1440.0
 _REMOTE = parameter("site_costs.remote_factor")
 REMOTE_CITY_SIZE = str(_REMOTE["city_size"])
 REMOTE_ANCHOR_DAYS = float(_REMOTE["anchor_days"])
-REMOTE_BUILD_AT_ANCHOR = float(_REMOTE["build_at_anchor"])
-REMOTE_EQUIPMENT_AT_ANCHOR = float(_REMOTE["equipment_at_anchor"])
+REMOTE_AT_ANCHOR = float(_REMOTE["at_anchor"])
 SEA_SPEED_KM_PER_H = float(_REMOTE["sea_speed_km_per_h"])
 SEA_LEG_INCLUDED_KM = float(_REMOTE["sea_leg_included_km"])
 _COLD = parameter("site_costs.cold")
 COLD_MULTIPLIER = float(_COLD["multiplier"])
-COLD_MIN_ABS_LATITUDE_DEG = float(_COLD["min_abs_latitude_deg"])
-COLD_MIN_ELEVATION_M = float(_COLD["min_elevation_m"])
+# the cells whose coldest hours are the cold factor's ends: 1 at the first, COLD_MULTIPLIER at the second
+COLD_NO_PREMIUM_CELL = tuple(float(value) for value in _COLD["no_premium_cell"])
+COLD_FULL_PREMIUM_CELL = tuple(float(value) for value in _COLD["full_premium_cell"])
+# each cell's coldest hour of the weather year, on its land and at sea (model/weather_profiles.py)
+CELL_MIN_TEMPERATURE_CSV = SITE_COSTS_DIR / "cell_min_temperature.csv"
 
 # Build-cost factor of each slope class up to the slope limit (the land tables exclude the rest)
 _SLOPE_FACTORS = [float(factor) for factor in parameter("site_costs.slope_class_factors")]
@@ -130,17 +133,31 @@ def travel_min_to_city(raster_min, port_min, port_km, at_sea=False) -> tuple[np.
     return np.where(by_port, np.asarray(port_min, float) + leg_km / SEA_SPEED_KM_PER_H * 60.0, raster), by_port
 
 
-def remote_multiplier(travel_min, at_anchor: float) -> np.ndarray:
-    """1 in a city, at_anchor at REMOTE_ANCHOR_DAYS, the same step for each doubling of (1 + days)."""
+def remote_multiplier(travel_min, at_anchor: float = REMOTE_AT_ANCHOR) -> np.ndarray:
+    """1 in a city, at_anchor at REMOTE_ANCHOR_DAYS, the same step for each doubling of (1 + days):
+    1 + (at_anchor - 1) log(1 + d) / log(1 + REMOTE_ANCHOR_DAYS), d the travel time in days."""
     days = np.asarray(travel_min, float) / MINUTES_PER_DAY
     return 1.0 + (at_anchor - 1.0) * np.log2(1.0 + days) / np.log2(1.0 + REMOTE_ANCHOR_DAYS)
 
 
-def cold_rule(latitude, elevation_m) -> np.ndarray:
-    """COLD_MULTIPLIER at or beyond the latitude or at or above the elevation, otherwise 1."""
-    cold = ((np.abs(np.asarray(latitude, float)) >= COLD_MIN_ABS_LATITUDE_DEG)
-            | (np.asarray(elevation_m, float) >= COLD_MIN_ELEVATION_M))
-    return np.where(cold, COLD_MULTIPLIER, 1.0)
+def cold_anchors(temperatures: pd.DataFrame) -> tuple[float, float]:
+    """The coldest hours (C, on land) of COLD_NO_PREMIUM_CELL and COLD_FULL_PREMIUM_CELL in a table
+    of model/weather_profiles.py's min-temperature: the ends of the cold factor."""
+    keyed = temperatures.set_index(["latitude", "longitude"])["land_min_temperature_c"]
+    warm, cold = (float(keyed.loc[cell]) for cell in (COLD_NO_PREMIUM_CELL, COLD_FULL_PREMIUM_CELL))
+    if not cold < warm:
+        raise ValueError(f"the full-premium cell's coldest hour ({cold} C) must be colder than the other's ({warm} C)")
+    return warm, cold
+
+
+def cold_rule(min_temperature_c, anchors: tuple[float, float]) -> np.ndarray:
+    """1 where the coldest hour is no colder than the first anchor's (cold_anchors), COLD_MULTIPLIER
+    where it is at least as cold as the second's, linear in between."""
+    warm, cold = anchors
+    values = np.asarray(min_temperature_c, float)
+    if np.isnan(values).any():
+        raise ValueError(f"{int(np.isnan(values).sum())} cells have no coldest hour")
+    return 1.0 + (COLD_MULTIPLIER - 1.0) * np.clip((warm - values) / (warm - cold), 0.0, 1.0)
 
 
 def slope_multiplier(class_pcts: pd.DataFrame, land_share: float) -> np.ndarray:
@@ -243,7 +260,7 @@ def site_cost_table(
     land_table: pd.DataFrame,
     geography: pd.DataFrame,
     ports: pd.DataFrame,
-    elevation: pd.DataFrame,
+    temperatures: pd.DataFrame,
     *,
     water_source_usd_per_m3: float,
     water_m3_per_t: float,
@@ -262,7 +279,7 @@ def site_cost_table(
     in_range = cells["latitude"].between(geography["latitude"].min(), geography["latitude"].max())
     beyond = int((~in_range).sum())
     table = cells[in_range].merge(geography, on=["latitude", "longitude"], how="left", validate="one_to_one")
-    table = table.merge(elevation[["latitude", "longitude", "land_elevation_m"]], on=["latitude", "longitude"], how="left")
+    table = table.merge(temperatures[["latitude", "longitude", "land_min_temperature_c"]], on=["latitude", "longitude"], how="left")
     uncovered = table["port_distance_km"].isna()
     if uncovered.any():
         examples = ", ".join(f"({lat:g}, {lon:g})" for lat, lon in table.loc[uncovered, ["latitude", "longitude"]].head(5).to_numpy())
@@ -277,9 +294,13 @@ def site_cost_table(
     out["nearest_port_id"] = ports["id"].to_numpy()[port_index]
     out["travel_time_to_city_min"] = travel_min
     out["travel_time_source"] = np.where(by_port, "port", "raster")
-    out["equipment_cost_multiplier"] = remote_multiplier(travel_min, REMOTE_EQUIPMENT_AT_ANCHOR)
-    out["installation_multiplier"] = remote_multiplier(travel_min, REMOTE_BUILD_AT_ANCHOR)
-    out["cold_multiplier"] = cold_rule(table["latitude"], table["land_elevation_m"])
+    # one remote factor on both parts; they stay two columns, since only the build part takes the
+    # slope factor
+    out["equipment_cost_multiplier"] = remote_multiplier(travel_min)
+    out["installation_multiplier"] = out["equipment_cost_multiplier"]
+    anchors = cold_anchors(temperatures)
+    out["min_temperature_c"] = table["land_min_temperature_c"]
+    out["cold_multiplier"] = cold_rule(table["land_min_temperature_c"], anchors)
     out["plant_multiplier"] = 1.0
     out["wind_equipment_ratio"] = 1.0
     out["wind_build_ratio"] = 1.0
@@ -297,7 +318,7 @@ def site_cost_table(
         "land_cells_beyond_the_geography": beyond,
         "cells_by_port": int(by_port.sum()),
         "remote_factor": _REMOTE,
-        "cold": _COLD,
+        "cold": {**_COLD, "no_premium_min_temperature_c": anchors[0], "full_premium_min_temperature_c": anchors[1]},
         "land_competition_fraction": float(shares[0]),
         "slope_class_factors": SLOPE_CLASS_FACTORS,
         "slope_techs": list(SLOPE_TECHS),
@@ -366,7 +387,7 @@ def write_site_cost_table(
     tech_yaml: Path = DEFAULT_TECH_YAML,
     geography_csv: Path = CELL_GEOGRAPHY_CSV,
     ports_csv: Path = PORT_TRAVEL_TIMES_CSV,
-    elevation_csv: Path = CELL_ELEVATION_CSV,
+    temperature_csv: Path = CELL_MIN_TEMPERATURE_CSV,
 ) -> pd.DataFrame:
     from .technology import load_tech_meta
 
@@ -375,7 +396,7 @@ def write_site_cost_table(
         pd.read_csv(land_csv),
         pd.read_csv(geography_csv),
         load_ports(ports_csv),
-        pd.read_csv(elevation_csv),
+        pd.read_csv(temperature_csv),
         # The source price is the YAML's baseline (the flat runs' price): the desalination price
         # at sea, lake and river alike. Fresh water could be treated more cheaply; charging the
         # desalination price is a deliberate shadow price that protects freshwater for other uses
@@ -394,7 +415,7 @@ def write_site_cost_table(
             name: {"path": str(path), "sha256": _sha256(path)}
             for name, path in (("land_table", land_csv), ("tech_yaml", tech_yaml),
                                ("cell_geography", geography_csv), ("port_travel_times", ports_csv),
-                               ("cell_elevation", elevation_csv))
+                               ("cell_min_temperature", temperature_csv))
         },
         "parameters_yaml": file_record(),
         "parameters": parameters,
@@ -410,14 +431,14 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
                         help="technology YAML: the water source price, the water use and the currency")
     parser.add_argument("--geography", type=Path, default=CELL_GEOGRAPHY_CSV)
     parser.add_argument("--port-travel-times", type=Path, default=PORT_TRAVEL_TIMES_CSV)
-    parser.add_argument("--cell-elevation", type=Path, default=CELL_ELEVATION_CSV)
+    parser.add_argument("--cell-min-temperature", type=Path, default=CELL_MIN_TEMPERATURE_CSV)
 
 
 def run(args: argparse.Namespace) -> int:
     table = write_site_cost_table(
         repo_path(args.land), repo_path(args.output), tech_yaml=repo_path(args.tech_yaml),
         geography_csv=repo_path(args.geography), ports_csv=repo_path(args.port_travel_times),
-        elevation_csv=repo_path(args.cell_elevation),
+        temperature_csv=repo_path(args.cell_min_temperature),
     )
     print(f"wrote {args.output}: {len(table)} cells")
     return 0

@@ -77,9 +77,18 @@ def test_the_land_table_gives_the_plant_the_cells_sea_at_the_share(tmp_path):
     assert table.max_power_wind_mw.iloc[0] == pytest.approx(1200.0 * 5.0)
 
 
+def _temperatures():
+    # coldest hours at sea of the North Sea, the Atlantic, Hudson Bay and the Drake Passage, and on
+    # land of the two plants that set the cold factor (Corpus Christi 0 C, Yamal -40 C)
+    return pd.DataFrame({"latitude": [55.0, 40.0, 75.0, -58.0, 28.0, 71.0], "longitude": [2.0, -30.0, -86.0, -60.0, -97.0, 72.0],
+                         "land_min_temperature_c": [np.nan, np.nan, np.nan, np.nan, 0.0, -40.0],
+                         "sea_min_temperature_c": [-2.0, 9.0, -35.0, -6.0, np.nan, np.nan]})
+
+
 def _site_costs(tmp_path):
     ports = pd.DataFrame({"id": ["port1", "port2"], "lat": [52.0, -52.0], "lon": [2.0, -58.0], "travel_min_city_20k": [0.0, 300.0]})
-    table = sea_cells.sea_site_cost_table(_cells(), ports, wind_tech_cost=WIND_TECH, wind_build_cost=WIND_BUILD, water_source_usd_per_m3=2.0)
+    table = sea_cells.sea_site_cost_table(_cells(), ports, wind_tech_cost=WIND_TECH, wind_build_cost=WIND_BUILD, water_source_usd_per_m3=2.0,
+                                          temperatures=_temperatures())
     path = tmp_path / "sea_costs.csv"
     table.to_csv(path, index=False)
     return table, path
@@ -91,23 +100,26 @@ def test_the_sea_leg_counts_beyond_deas_distance(tmp_path):
     assert near.port_distance_km == pytest.approx(333.6, abs=0.5)
     assert near.travel_time_to_city_min == pytest.approx((near.port_distance_km - 175.0) / 20.0 * 60.0)
     assert near.installation_multiplier == pytest.approx(site_costs.remote_multiplier(near.travel_time_to_city_min, 2.0))
+    assert near.equipment_cost_multiplier == near.installation_multiplier  # one remote factor, as on land
     assert far.travel_time_source == "port" and far.water_cost_usd_per_m3 == 2.0
 
 
 def test_frozen_sea_pays_the_cold_rule(tmp_path):
+    # by each cell's coldest hour at sea: the North Sea and the Drake Passage a little, Hudson Bay most
     table, _ = _site_costs(tmp_path)
-    assert table.cold_multiplier.tolist() == [1.0, 1.0, 1.25, 1.0]
+    np.testing.assert_allclose(table.cold_multiplier, [1.0125, 1.0, 1.21875, 1.0375])
+    assert "min_temperature_c" not in sea_cells.flat_site_cost_table(table).columns
 
 
 def test_a_run_reads_the_depth_class_costs(tmp_path):
     table, path = _site_costs(tmp_path)
     overrides = site_costs.load_site_cost_overrides(path, ["wind", "electrolysis"])
     fixed = overrides[(55.0, 2.0)]
-    row = table.iloc[0]
-    assert fixed["electrolysis"]["equipment_cost_multiplier"] == pytest.approx(1.72 * row.equipment_cost_multiplier)
-    assert fixed["electrolysis"]["build_cost_multiplier"] == pytest.approx(1.72 * row.installation_multiplier)
-    overnight = (WIND_TECH * fixed["wind"]["equipment_cost_multiplier"] / row.equipment_cost_multiplier
-                 + WIND_BUILD * fixed["wind"]["build_cost_multiplier"] / row.installation_multiplier)
+    row = table.iloc[0]  # the North Sea, a little of the cold factor
+    assert fixed["electrolysis"]["equipment_cost_multiplier"] == pytest.approx(1.72 * row.equipment_cost_multiplier * row.cold_multiplier)
+    assert fixed["electrolysis"]["build_cost_multiplier"] == pytest.approx(1.72 * row.installation_multiplier * row.cold_multiplier)
+    overnight = (WIND_TECH * fixed["wind"]["equipment_cost_multiplier"] / (row.equipment_cost_multiplier * row.cold_multiplier)
+                 + WIND_BUILD * fixed["wind"]["build_cost_multiplier"] / (row.installation_multiplier * row.cold_multiplier))
     assert overnight == pytest.approx(0.75e6 + sea_cells.fixed_foundation_eur_per_mw(30.0) + 0.2e6)
     deep = overrides[(40.0, -30.0)]
     assert deep["wind"]["equipment_cost_multiplier"] == pytest.approx(3.0 * table.iloc[1].equipment_cost_multiplier)

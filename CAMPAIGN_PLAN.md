@@ -863,6 +863,28 @@ markets) stays with the network model.
     cells of Bolivia, Argentina and Chile (282-285 EUR/t). Salmon and Bañares-Alcántara (2022)
     had no cold premium: they excluded latitudes beyond 85 degrees and Antarctica, and the legacy
     global runs covered 65 S to 65 N (`lcoa-opt/main_mp.py`).
+- **Cold factor by temperature (1 December 2026, replacing the step above; Carlo asked to "smooth
+  the entry of the cold factor", then for one value from our own ERA5 data for every cell rather
+  than more sources):** the factor follows each cell's coldest hour of 2019 in the ERA5 cutout of
+  the weather profiles, with the profiles' weights (land for land plants, water at sea): 1 where
+  it is no colder than the coldest hour of Corpus Christi's cell, 1.25 where it is at least as
+  cold as Yamal's, linear in between. The two ends are the two plants of the comparison that
+  gives the 25 %, so the rule adds no number of its own; one variable covers latitude, altitude
+  and the difference between maritime and continental climates at one latitude (temperate Europe
+  against the interior of North America), which latitude and elevation bands missed. Rejected the
+  same day: bands of 50 to 60 degrees and 2,000 to 3,000 m (unsourced starts; they charged 90 of
+  111 plants in temperate Europe and the mild coasts where the cheapest sea plants are, at
+  Patagonia and in the North Sea, about 10 %), a line from the equator and sea level (it charged
+  Corpus Christi, the reference, 12 % and the lowest-cost supply 10 to 12 %), and a new dataset
+  and thresholds from a new source (WorldClim; IEA Wind's turbine temperature limits), for
+  provenance.
+  - Limitation, to state in the papers (Carlo, 1 December): IEA Wind's practice classifies a
+    low-temperature site from long-term measurements, preferably ten years or more: temperatures
+    below -20 C on more than nine days a year on average, or a long-term annual mean below 0 C
+    (IEA Wind TCP Task 19, Recommended Practice 13, *Wind Energy in Cold Climates*, 2nd edition,
+    2017, section 3.1, from DNV GL's recommended practice of 2016). The factor rests on the
+    coldest hour of one year and shows a possible sensitivity of costs to cold, not a site
+    assessment.
 - Fixed O&M follows, as a fraction of the overnight cost.
 
 ### 7c. Snow on PV
@@ -1048,6 +1070,16 @@ remote cell that looks cheap in the model would invite a case study that the cos
     The cold factor applies to the pipeline too, but not to its pumping energy.
   - Greenland's ice sheet reaches 15.7 days (x5.6 on build); C2 does not run those cells, and its
     remotest cell is at 8.7 days.
+- **One remote factor (decided 1 December 2026, for the papers' high-level framing; Carlo: one
+  factor "makes sense given the high level"):** the equipment part takes the installation
+  factor, x2 at Shamattawa, rather than the transportation element alone (x1.6):
+  rho = 1 + (rho0 - 1) log(1 + d) / log(1 + d0), with rho0 = 2 and d0 = 0.85 days. Each
+  technology keeps its split into equipment and installation, which the slope factor needs (it
+  scales installation only). Equipment then costs a quarter more at Shamattawa, 12 % more six
+  hours from a city (x1.36 against 1.22) and about 3 % more an hour from one (x1.07 against
+  1.04); against Aurecon's equipment factors the rule is 0.04 above on average (0.01 with x1.6).
+  With the cold factor phased in, it changes the designs of `site` and `all`, which are solved
+  again on land and at sea for every series of rates; `base` and `finance` stand.
 - **No exclusion in this campaign (decided 3 November):** costs only, and every point gets a
   factor ("all points are theoretically reachable"; Carlo). C2 and S2 run on every cell, on land
   and at sea (compute is available). After S2, its results can be used to leave out remote areas

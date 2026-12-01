@@ -189,17 +189,18 @@ water_sources:
 
 site_costs:
   # Remote factor, one rule for every point on land and at sea (decided 3 November 2026):
-  # 1 + (f - 1) log2(1 + d) / log2(1 + anchor_days), d the travel time in days from a city of
-  # city_size people, f the factor at the anchor. The anchor is Shamattawa, Manitoba, "only
-  # accessible by air and winter road": x1.99 on Winnipeg, of which transportation 1.60 (DIAND
-  # Cost Reference Manual, Real Property Services for INAC, July 1996, pp. 1-15 and 1-16), and
-  # 20.4 hours from a city of 20,000 on the Nelson et al. (2019) raster. Rounded to x2 on the
-  # build part and x1.6 on equipment, as a sensitivity factor rather than a case study
+  # 1 + (f - 1) log(1 + d) / log(1 + anchor_days), d the travel time in days from a city of
+  # city_size people, f the factor at the anchor (the ratio of the logarithms takes any base). The
+  # anchor is Shamattawa, Manitoba, "only accessible by air and winter road": x1.99 on Winnipeg
+  # (DIAND Cost Reference Manual, Real Property Services for INAC, July 1996, pp. 1-15 and 1-16),
+  # and 20.4 hours from a city of 20,000 on the Nelson et al. (2019) raster. One factor, rounded to
+  # x2, on the equipment and the build parts alike (decided 1 December 2026, for the papers'
+  # high-level framing; from 3 November equipment took only the manual's transportation element,
+  # x1.6). The two parts stay separate because the slope factor scales the build part alone
   remote_factor:
     city_size: 20k
     anchor_days: 0.85
-    build_at_anchor: 2.0
-    equipment_at_anchor: 1.6
+    at_anchor: 2.0
     # Where the raster has no value, and at sea, the travel time is the nearest port's plus the
     # sea leg at this speed (Salmon and Bañares-Alcántara 2022)
     sea_speed_km_per_h: 20.0
@@ -207,15 +208,21 @@ site_costs:
     # and export cables are about the same at 175 km as at 60 km (1.31 and 1.28 MEUR/MW), so
     # marine installation to 175 km is in DEA's costs
     sea_leg_included_km: 175.0
-  # Cold rule (decided 3 November 2026): every technology, equipment and build parts alike, costs
-  # this much more at or beyond the latitude, or at or above the elevation. Yamal LNG adjusted to
-  # Corpus Christi's scope is 25 % higher, "reflecting the higher construction costs in the harsh
-  # arctic environment" (Songhurst 2018, OIES NG137, Appendix 5, p. 40). 3,000 m is about 20 C
-  # colder than sea level at 6.5 C per km, roughly the drop from the subtropics to 60 degrees
+  # Cold factor (decided 3 November 2026; by temperature from 1 December 2026, in place of a step
+  # at 60 degrees of latitude or 3,000 m): every technology, equipment and build parts alike, costs
+  # up to this much more. Yamal LNG, adjusted to the scope of Corpus Christi LNG in Texas, is 25 %
+  # higher, "reflecting the higher construction costs in the harsh arctic environment"
+  # (Songhurst 2018, OIES NG137, Appendix 5, p. 40). The factor is 1 where a cell's coldest hour
+  # of 2019 is no colder than that of Corpus Christi's cell, the multiplier where it is at least
+  # as cold as that of Yamal's cell, and linear in between: the two plants of that comparison, in
+  # the weather the plants run on (inputs/site_costs/cell_min_temperature.csv, from the ERA5
+  # cutout of the profiles; model/weather_profiles.py, min-temperature). One year's coldest hour
+  # makes it a sensitivity, not a site assessment: IEA Wind's practice uses ten or more years of
+  # temperatures (Recommended Practice 13, 2017, section 3.1)
   cold:
     multiplier: 1.25
-    min_abs_latitude_deg: 60.0
-    min_elevation_m: 3000.0
+    no_premium_cell: [28.0, -97.0]  # Corpus Christi LNG, Texas (27.9 N, 97.2 W)
+    full_premium_cell: [71.0, 72.0]  # Yamal LNG, Sabetta (71.3 N, 72.1 E)
   # Build-cost factor of each slope class (land.slope_class_upper_deg): none up to 8.5 degrees,
   # then the middle of NREL's hilly (1.1-1.5) and mountainous (1.2-2.0) cost multipliers for
   # transmission lines (Lopez et al. 2025, Table 12), applied by analogy, since no published

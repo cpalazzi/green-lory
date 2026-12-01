@@ -15,11 +15,9 @@ from model.land_table import SLOPE_CLASS_COLUMNS
 def test_remote_factor_passes_through_the_anchor():
     # 1 hour, 4 hours, half a day, Shamattawa, 2 days, 4 days and Kerguelen, in minutes
     minutes = np.array([60.0, 240.0, 720.0, 1224.0, 2880.0, 5760.0, 10800.0])
-    build = site_costs.remote_multiplier(minutes, site_costs.REMOTE_BUILD_AT_ANCHOR)
-    equipment = site_costs.remote_multiplier(minutes, site_costs.REMOTE_EQUIPMENT_AT_ANCHOR)
-    np.testing.assert_allclose(build, [1.07, 1.25, 1.66, 2.00, 2.79, 3.62, 4.48], atol=0.006)
-    np.testing.assert_allclose(equipment, [1.04, 1.15, 1.40, 1.60, 2.07, 2.57, 3.09], atol=0.006)
-    assert site_costs.remote_multiplier(0.0, 2.0) == 1.0
+    assert site_costs.REMOTE_AT_ANCHOR == 2.0
+    np.testing.assert_allclose(site_costs.remote_multiplier(minutes), [1.07, 1.25, 1.66, 2.00, 2.79, 3.62, 4.48], atol=0.006)
+    assert site_costs.remote_multiplier(0.0) == 1.0
 
 
 def test_travel_time_is_the_raster_then_the_port_and_the_sea_leg():
@@ -31,23 +29,37 @@ def test_travel_time_is_the_raster_then_the_port_and_the_sea_leg():
     assert by_port.tolist() == [True, True]
 
 
-def test_cold_rule_takes_latitude_or_elevation():
-    latitude = [59.0, 60.0, -60.0, 20.0, 20.0]
-    elevation = [2999.0, 0.0, 0.0, 3000.0, -40.0]
-    np.testing.assert_allclose(site_costs.cold_rule(latitude, elevation), [1.0, 1.25, 1.25, 1.25, 1.0])
+def _temperatures(remote=6.0, coastal=12.0):
+    # the coldest hours of the two plants that give the cold factor, Corpus Christi's (1) and
+    # Yamal's (1.25), and of the test cells (model/weather_profiles.py, min-temperature)
+    return pd.DataFrame({"latitude": [28.0, 71.0, -23.0, -23.0], "longitude": [-97.0, 72.0, 117.0, 151.0],
+                         "land_min_temperature_c": [2.0, -38.0, remote, coastal],
+                         "sea_min_temperature_c": [8.0, -30.0, np.nan, 12.0]})
+
+
+def test_the_cold_factor_runs_between_the_two_plants_coldest_hours():
+    anchors = site_costs.cold_anchors(_temperatures())
+    assert anchors == (2.0, -38.0)
+    # no colder than Corpus Christi; halfway; as cold as Yamal or colder
+    np.testing.assert_allclose(site_costs.cold_rule([10.0, 2.0, -18.0, -38.0, -55.0], anchors), [1.0, 1.0, 1.125, 1.25, 1.25])
+    with pytest.raises(ValueError, match="no coldest hour"):
+        site_costs.cold_rule([np.nan], anchors)
+    with pytest.raises(ValueError, match="must be colder"):
+        site_costs.cold_anchors(_temperatures().assign(land_min_temperature_c=[-38.0, 2.0, 0.0, 0.0]))
 
 
 def test_remote_rule_against_the_australian_factors_it_was_not_fitted_to():
     sites = pd.read_csv(SITE_COSTS_DIR / "calibration_sites.csv")
     ghd, aurecon = sites[sites.source == "ghd2025"], sites[sites.source == "aurecon2024"]
-    build = site_costs.remote_multiplier(ghd.travel_min_city_20k, site_costs.REMOTE_BUILD_AT_ANCHOR)
+    build = site_costs.remote_multiplier(ghd.travel_min_city_20k)
     residual = build - ghd.installation_om_cost_factor
     assert residual.mean() == pytest.approx(-0.036, abs=0.001)
     assert np.sqrt((residual ** 2).mean()) == pytest.approx(0.087, abs=0.001)
-    build = site_costs.remote_multiplier(aurecon.travel_min_city_20k, site_costs.REMOTE_BUILD_AT_ANCHOR)
+    build = site_costs.remote_multiplier(aurecon.travel_min_city_20k)
     assert (build - aurecon.installation_cost_factor).mean() == pytest.approx(-0.19, abs=0.005)
-    equipment = site_costs.remote_multiplier(aurecon.travel_min_city_20k, site_costs.REMOTE_EQUIPMENT_AT_ANCHOR)
-    assert (equipment - aurecon.equipment_cost_factor).mean() == pytest.approx(0.007, abs=0.001)
+    # one factor on both parts since 1 December 2026: above Aurecon's equipment factors (by 0.007
+    # with the transportation element alone, x1.6 at the anchor)
+    assert (build - aurecon.equipment_cost_factor).mean() == pytest.approx(0.038, abs=0.001)
 
 
 def _classes(*rows):
@@ -116,21 +128,13 @@ def _ports():
                          "travel_min_city_20k": [120.0, 0.0]})
 
 
-def _build(days):
+def _remote(days):
     return 1.0 + np.log2(1.0 + days) / np.log2(1.85)
 
 
-def _equipment(days):
-    return 1.0 + 0.6 * np.log2(1.0 + days) / np.log2(1.85)
-
-
-def _elevation():
-    return pd.DataFrame({"latitude": [-23.0, -23.0], "longitude": [117.0, 151.0], "land_elevation_m": [400.0, 20.0]})
-
-
-def _table(land=None, geography=None, elevation=None):
+def _table(land=None, geography=None, temperatures=None):
     return site_costs.site_cost_table(_land_table() if land is None else land, _geography() if geography is None else geography,
-                                      _ports(), _elevation() if elevation is None else elevation,
+                                      _ports(), _temperatures() if temperatures is None else temperatures,
                                       water_source_usd_per_m3=2.0, water_m3_per_t=1.5)
 
 
@@ -138,12 +142,12 @@ def test_site_cost_table_combines_the_factors():
     table, parameters = _table()
     assert list(table.latitude) == [-23.0, -23.0]  # the sea cell (no onshore land) is left out
     remote, coastal = table.iloc[0], table.iloc[1]
-    assert remote.equipment_cost_multiplier == pytest.approx(_equipment(900.0 / 1440.0))
-    assert remote.installation_multiplier == pytest.approx(_build(900.0 / 1440.0))
+    assert remote.equipment_cost_multiplier == pytest.approx(_remote(900.0 / 1440.0))
+    assert remote.installation_multiplier == remote.equipment_cost_multiplier  # one remote factor
     assert remote.cold_multiplier == 1.0
     assert remote.slope_multiplier == pytest.approx(1.225)
     assert remote.travel_time_source == "raster" and remote.nearest_port_id == "port854"
-    assert coastal.installation_multiplier == pytest.approx(_build(60.0 / 1440.0))
+    assert coastal.installation_multiplier == pytest.approx(_remote(60.0 / 1440.0))
     assert coastal.water_cost_usd_per_m3 == pytest.approx(2.0)  # the cell holds its source
     pipeline = parameters["water_pipeline"]
     per_km = (pipeline["capital_usd_per_m3_km"] * (0.3 * remote.equipment_cost_multiplier + 0.7 * remote.installation_multiplier * 1.225)
@@ -174,7 +178,7 @@ def test_a_cell_without_a_raster_time_goes_through_the_port():
     remote = table.iloc[0]
     assert remote.travel_time_source == "port" and remote.nearest_port_id == "port854"
     assert remote.travel_time_to_city_min == pytest.approx(120.0 + remote.port_distance_km / 20.0 * 60.0)
-    assert remote.installation_multiplier == pytest.approx(_build(remote.travel_time_to_city_min / 1440.0))
+    assert remote.installation_multiplier == pytest.approx(_remote(remote.travel_time_to_city_min / 1440.0))
     assert parameters["cells_by_port"] == 1
 
 
@@ -185,7 +189,7 @@ def test_a_port_without_a_travel_time_is_left_out(tmp_path):
 
 
 def test_cold_raises_the_pipeline_and_both_parts_of_every_technology(tmp_path):
-    table, _ = _table(elevation=_elevation().assign(land_elevation_m=[3500.0, 20.0]))
+    table, _ = _table(temperatures=_temperatures(remote=-45.0))  # colder than Yamal's coldest hour
     warm, _ = _table()
     assert table.cold_multiplier.tolist() == [1.25, 1.0]
     pipeline = warm.water_pipeline_cost_usd_per_m3.iloc[0]
