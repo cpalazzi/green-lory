@@ -48,73 +48,149 @@ form for rates and rents:
   Ghana or Liberia; his highest is Lebanon's, 29.1 %, with Syria, Belarus, Venezuela, Sudan and
   Yemen next. 24,254 of the 40,197 sea cells lie in international waters. For Ameli et al.'s two
   series the 90th percentile is their highest rate, so their sea tables come out byte for byte.
-- No case pays a land rent (Carlo, 27 November: "zero base"). The land rent sensitivity charges US
-  rents by land-cover class everywhere (below, Land rent).
+- No case pays a land rent (Carlo, 27 November: "zero base"). The land rent sensitivity charges a
+  share of the revenue of a plant's PV and wind (below, Land rent).
 - Construction keeps the Danish Energy Agency's Danish wages as the baseline (26 November).
 
-**Built (27 November, uncommitted).**
+**Built** (from 26 November; `4b21632..b26a9c7` and the commits after it).
 
 - `python -m model.finance_template tables` (`write_tables`, `finance_table`, `land_rents`) writes
   `inputs/finance/hatton2026_wacc_by_country.csv` (the land plants; tracked),
   `hatton2026_wacc_sea_cells.csv` (the sea plants; gitignored, as tables by cell are) and
   `hatton2026_land_rent_by_country.csv`.
-- The land rent sensitivity, `model/land_rent.py`: each cell's share of PV's and wind's land in
-  each land-cover group (`inputs/site_costs/land_cover_shares.csv`) and each plant's rent per tonne
-  (`rent_per_tonne`). It works on a run's results, so no run pays a rent.
+- The land rent sensitivity, `model/land_rent.py` (below, Land rent); it works on a run's results,
+  so no run pays a rent. Rewritten as a revenue share on 27 November.
 - `runs.yaml` has the `..._hatton_...` runs: finance and all, on land and at sea, their 100 %
-  variants and the 20 % sea variant of all. Their `run_store.csv` rows are `planned`. The
-  `..._amelired_...` runs are relabelled as sensitivities.
-- 299 tests pass, 9 of them new.
+  variants and the 20 % sea variant of all. Their `run_store.csv` rows are `done` since
+  28 November (below, Results). The `..._amelired_...` runs are relabelled as sensitivities.
+- 300 tests pass on 29 November.
 
-**Checks.**
+## Results of `campaign_20261127_v1` (27 and 28 November 2026)
 
-- The land-cover shares match the October land table's class availabilities to within 2e-13 on
-  its 19,238 cells with land.
-- Luke's rents charged only on land that is not barren (the rule built first, on 26 November,
-  then dropped) would have cost the lowest-cost 2,051 Mt/yr of `site` 0.73 EUR2020/t, weighted by
-  potential, against 8.71 on all of their land; Egypt 3.20 against 46.24.
-- A week's solve at three cells (the Atacama, the Nile valley near Beni Suef, the Delta edge near
-  Alexandria) and the wrapper's dry runs of the four runs pass, and so does the QA gate on those
-  results.
+Release `20261127-finance-hatton-v1` (commit `b26a9c7`): the land runs on htc (run
+`20261127T192334Z-b26a9c7...`, shards of 37 min to 1 h 25 min), the sea runs on arc
+(`20261127T192349Z-b26a9c7...`, 1 h 54 min to 4 h 15 min); job ids in `run_store.csv`. The smoke,
+diagnostic and global stages passed QA, and every cell of the four global runs is optimal and
+grid-free. The runs are copied to `results/campaigns/campaign_20261127_v1/`, with the 100 % land
+and sea variants and the 20 % sea variant of `all` derived locally. Their supplier tables are
+exported (below, Supplier tables).
+
+LCOA in EUR2020/t, the land runs on all the land and the sea runs on all the sea outside
+protected areas; "2,000 Mt/yr" is the cost of the last tonne of the plants that can make 1 Mt/yr:
+
+| Case | Land, median | Land, 2,000 Mt/yr | Sea, median | Sea, 2,000 Mt/yr |
+|---|---|---|---|---|
+| `base` | 343.0 | 260.9 | 1,069.5 | 480.1 |
+| `site` | 433.8 | 300.7 | 2,581.7 | 579.7 |
+| `finance`, Luke | 457.5 | 279.1 | 1,872.8 | 527.1 |
+| `all`, Luke | 608.3 | 331.5 | 4,640.9 | 636.7 |
+| `finance`, Ameli reduced | 340.2 | 263.0 | 1,063.0 | 468.8 |
+| `all`, Ameli reduced | 432.9 | 300.0 | 2,574.3 | 558.5 |
+
+From Ameli et al.'s reduced rates to Luke's:
+
+- **Land.** The median plant's capital-weighted rate (`interest_rate_overall`) is 7.41 % against
+  5.10 %. The LCOA rises in 95 % of the cells, by 19.6 % at the median and 107 % at the 95th
+  percentile. It falls only in Australia (−1.4 %) and New Zealand (−0.9 %), where Luke's rate for
+  PV and wind (4.1 % in Australia) is below Ameli et al.'s 5.1 %. It rises most where his rates are
+  highest, 27 to 28 % in Sudan, Venezuela, Syria, Belarus and Yemen, which triples the cost
+  (Sudan's median cell from 284 to 920 EUR/t); Russia, with the most cells (3,139), rises 27 % at
+  8.3 %.
+- **Sea.** International waters (24,254 cells) take the 90th percentile, a capital-weighted
+  16.0 %, and their cost doubles (+103 % at the median); the national zones (15,943 cells) rise
+  16.6 % at 6.4 %.
+- **Design.** The rates by technology change the plants little: at the median plant that can make
+  1 Mt/yr, PV, the electrolyser, the battery and hydrogen storage stay within 1 % of their size
+  under Ameli et al.'s rates. Wind, a small part of most plants, varies most.
+- **Land rent** on Luke's `all` (below): 4.05 and 10.39 EUR/t for its lowest-cost 2,090 Mt/yr
+  (1.2 and 3.2 % of the LCOA), the Navajo lease 6.57 EUR/t, close to the shares of `site`.
 
 ## Land rent (27 November 2026)
 
-No case pays a land rent. The sensitivity charges every plant the US rent of each land-cover class
-its PV and wind take up (`land_rent` in `inputs/parameters.yaml`), after the solve, which a rent does
-not change:
+No case pays a land rent (Carlo: "zero base"). The sensitivity charges each land plant a share of
+the revenue of its PV and wind, valued at their cost, since the plant sells no electricity
+(`model/land_rent.py`, `rent_per_tonne`; `land_rent` in `inputs/parameters.yaml`; Carlo chose it on
+27 November from the options below):
 
-- cropland (IGBP 12, 14; wind only): 161 USD/acre a year, and rangeland (shrublands, savannas and
-  grasslands, 6 to 10): 15.50, USDA NASS's US averages of cash rents for 2025;
-- barren land (16) at the pasture rent, as the US Bureau of Land Management charges solar and wind
-  on its desert land at the state's pasture rent (43 CFR 2806.52(a); 1.96 USD/acre in Arizona to
-  13.00 in California in 2025, BLM IM 2026-003, att. 1);
-- urban land (13, rooftop PV) at the cropland rent;
-- PV on all of its land, wind on a tenth of its spacing area: the Bureau's encumbrance factors,
-  "100 percent for solar energy" and "for wind energy ... not less than 10 percent" (43 CFR
-  2806.52(a)(1)(ii), as amended on 1 August 2025). This is the US federal rule. Leases on private
-  land are paid per turbine, per MW or as a share of revenue instead: about 3.5 to 5 % of a
-  turbine's revenue in Germany, about 2,000 EUR/MW a year in a French example, 5,000 to 8,000
-  USD/MW a year in the US (industry sources, not checked further).
+- 3.9 %, the capacity fee of the US Bureau of Land Management for solar and wind on federal land,
+  "3.9 percent of the project's annual gross proceeds from the sale of electricity" (43 CFR
+  2806.52(b)(1)), due where it exceeds the rent per acre;
+- 10 %, German onshore wind leases: "around 10 percent of the annual electricity revenue of a wind
+  turbine" a few years before 2024, with cases of 30 to 50 % since (taz, in Clean Energy Wire, 15
+  October 2024); the municipal utilities' association VKU sets the government's proposed cap of
+  3.5 % against an average of 10 % (Clean Energy Wire, 5 October 2026).
 
-The rent adds 0.17 EUR2020/t on average (weighted by potential) to the lowest-cost 2,051 Mt/yr of
-`site`, at most 0.41, and a median 0.28 EUR/t over the plants that can make 1 Mt/yr (95th
-percentile 1.49), so land rent at farmland prices does not matter. What US solar developers pay
-farmers is far more: at 1,000 USD/acre a year on all land, 10.4 EUR/t for the lowest-cost supply
-and a median 17.4 EUR/t (scratch check, 27 November).
+Added after the solve, the rent is an upper bound: a plant designed with it would cost more than
+without it, but no more than this. For the lowest-cost 2,051 Mt/yr of `site` (means weighted by
+potential), PV and wind cost 101.95 EUR2020/t, 34.4 % of the LCOA; 3.9 % adds 3.98 EUR/t (1.3 % of
+the LCOA, at most 4.88) and 10 % adds 10.19 (3.4 %, at most 12.50). Over the plants that can make
+1 Mt/yr the medians are 6.09 and 15.62 EUR/t.
 
-Before the US rents, Carlo suggested a cultural value from a US study of solar on tribal land,
-scaled by each country's farmland value; no such study was found (his Zotero, and web searches on 27
-November), and scaling by Luke's farmland values would make Egypt's rent 517 times the US one.
+A check on desert land (`lease_per_tonne`): the Navajo Nation raised the lease of Painted Desert
+Power (750 MW of PV with batteries, Coalmine Canyon) from 65 to 545 USD per acre a year in January
+2026 (Navajo Nation Council, 12 January 2026; the developer named "dual taxation impacts", so part
+of it may stand in for tribal taxes). On all of a plant's PV land and a tenth of its wind spacing
+area (the Bureau's encumbrance factors) it adds 5.66 EUR/t to the lowest-cost supply, 5.6 % of the
+cost of their PV and wind, between the two shares.
+
+Dropped on 27 November:
+
+- US farmland rents by land-cover class (USDA NASS's cash rents of 2025, cropland 161 and pasture
+  15.50 USD/acre, the pasture rent on barren land; in 443a790, with
+  `inputs/site_costs/land_cover_shares.csv`, removed since): they added 0.17 EUR/t, so the farm value of the land
+  does not matter, and the paper leaves them out (Carlo: "superfluous"). The rule built first, on
+  26 November, Luke's farmland rents on land that is not barren, added 0.73 EUR2020/t (8.71 on all
+  of the plants' land; Egypt 3.20 against 46.24).
+- Carlo's first idea, a cultural value from a US study of solar on tribal land scaled by each
+  country's farmland value: no such study was found, and scaling by Luke's farmland values would
+  make Egypt's rent 517 times the US one.
+
+## Supplier tables of `networks_20261129_v1` (29 November 2026)
+
+The tables for green-dolphin-paper's networks, in `results/campaigns/networks_20261129_v1/suppliers/<network id>/`
+(`suppliers_USD2018.csv` and its provenance file): the land plants that can make at least 1 Mt/yr
+and the sea plants outside protected areas (`python -m model.suppliers export`, the usage in its
+docstring). The plan's section 4, items 1 and 3, and the export of its section 6
+(`CONSOLIDATION_PLAN_20261118.md` in green-porpoise, marked done there).
+
+| Network id (`gpo_gl_dea2050_..._sea_iso1000_1mt_corrected`) | Case | Land and sea suppliers | 4,000 lowest-cost suppliers, USD2018/t | Their potential, Mt/yr | SHA-256 |
+|---|---|---|---|---|---|
+| `wacc5_bflat_wflat_land100oct_fixed` | `base` | 13,196 and 36,807 | 299.3 to 355.7 | 350,765 | `9bdec2796c35...` |
+| `wacc5_bflat_wflat_land20oct_fixed` | `base`, 20 % | 7,961 and 33,891 | 299.3 to 357.4 | 71,352 | `2cc1075d1940...` |
+| `wacc5_bspat_wspat_land100oct_fixed` | `site` | 13,154 and 36,809 | 333.7 to 423.8 | 152,637 | `a879788797eb...` |
+| `hatton_bflat_wflat_land100oct_fixed` | `finance` | 13,119 and 36,806 | 322.9 to 445.8 | 198,198 | `beb76c8c6598...` |
+| `hatton_bspat_wspat_land100oct_fixed` | `all` | 13,067 and 36,805 | 340.3 to 528.0 | 117,047 | `b57d202f4468...` |
+| `hatton_bspat_wspat_land20oct_fixed` | `all`, 20 % | 7,924 and 33,885 | 353.3 to 610.4 | 31,470 | `1ff684c99260...` |
+
+- **One country rule.** The runs since 13 November label each land cell with the country
+  covering most of it (`covering_countries` in `model/surface.py`). `base` and `site`
+  (`campaign_20261109_v1`) carry the names of before, which left 653 cells without a country, so
+  their tables of 11 November dropped 56 and 55 plants of at least 1 Mt/yr (161 and 160 Mt/yr).
+  `export --cell-countries inputs/cells/cell_countries.csv` relabels the land plants by the
+  same rule and records the count. It refuses a run whose rates vary by cell, since those rates
+  were chosen by the countries the run had. Luke's runs need no relabelling (0 cells).
+- **Against the tables of 11 November** (`networks_20261111_v1`): the same costs, capacities
+  and cost shares on every common row. 799 cells are relabelled; 128 suppliers change country
+  (the United States to Canada 28, Sudan to Egypt 9, Libya to Egypt 5, Kazakhstan to Russia 4),
+  and `base` gains 54 plants (157.8 Mt/yr), `site` 53 (156.5) and `base` at 20 % 8 (11.8). The 27
+  coastal cells that no country covers are left out, as in the finance tables since 13 November:
+  on all the land, 2 plants of at least 1 Mt/yr (3.5 Mt/yr).
+- **Checks.** All six pass green-porpoise's `read_supplier_table` (provenance, scope, currency
+  and hash) and `select_suppliers` (4,000 suppliers), run from green-porpoise's `.venv`.
+- **Not exported**: water alone and construction alone (Deferred). Ameli et al.'s series have
+  tables with the same countries since 13 November (`networks_20261113_v1`).
 
 ## Open
 
-1. **Runs on ARC**: finance and all, on land and at sea (global runs need Carlo's go-ahead).
-   Commit after review, stage a release, run the smoke, diagnostic and global stages, derive the
-   100 % variants, and export the supplier tables.
-2. **green-serval-paper**: the finance `\todo`s, listed in its development notes, with Ameli et
-   al.'s two series in an appendix, and the land rent sensitivity in a sentence. Sources for
-   Zotero if the paper cites them: USDA NASS, Land Values 2025 Summary and the 2025 cash rents;
-   43 CFR 2806.52; BLM IM 2026-003.
+1. **Networks**: the six tables above, for the networks of green-dolphin-paper on green-porpoise's
+   linopy model (a `runs.yaml` and run store of green-porpoise's own, D3 of the plan), in a
+   session there or in green-dolphin-paper. They are not on ARC yet.
+2. **green-serval-paper**: the finance `\todo`s, for a session there (hand-off of 28 November in
+   its `DEVELOPMENT_NOTES.md`, "Luke's rates: hand-off from green-lory"), with Ameli et al.'s two
+   series in an appendix, and the land rent sensitivity in a sentence (3.9 % and 10 %,
+   the Navajo lease as a check; the figures for Luke's `all` are under Results). Sources for
+   Zotero if the paper cites them: 43 CFR 2806.52; Clean Energy Wire, 15 October 2024 (McGovan)
+   and 5 October 2026 (Amelang); Navajo Nation Council, 12 January 2026.
 3. **Development notes elsewhere**: from 27 November they are tracked in Carlo's own repositories
    (his global instructions). green-caribou-paper, green-condor-paper, green-porpoise,
    green-serval-paper, tartan-tortoise and yellow-cat-confirmation still ignore theirs; clean each
@@ -138,7 +214,9 @@ him:
 ## Deferred
 
 - Zotero's export setting for items with both a DOI and a URL.
-- Water on its own: the formula and its pipeline caveat.
+- The supplier tables of water alone and construction alone (the plan's section 4, item 2): the
+  formula, and its caveat that `site`'s water cost carries the construction factors on the water
+  pipeline's capital.
 - Rates for the network's assets (pipelines, tanks and ports take 7 % over 25 years in
   green-porpoise).
 - The sheet Countries of the form.
@@ -149,5 +227,6 @@ him:
 - `model/finance_template.py` (`read_form`, `real_rates`, `finance_table`, `land_rents`,
   `write_tables`) and `inputs/README.md` (finance);
 - `model/land_rent.py` and `model/sea_cells.py` (`sea_finance_table`);
+- `model/suppliers.py` (`export`, `covering_countries`, `derive_land_share`);
 - `arc/manifest.py` and `arc/qa.py` (the cost scopes);
 - `runs.yaml` (the `..._hatton_...` runs).
