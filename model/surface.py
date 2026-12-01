@@ -202,6 +202,23 @@ def cell_weather(inputs: RunInputs, lat: float, lon: float) -> pd.DataFrame:
     return frame
 
 
+def cell_water_price(location_costs: dict, rates: dict, baseline_usd_per_m3, water_usage_m3_per_t) -> tuple[Any, float | None]:
+    """A cell's water price (USD/m3) and the interest rate its pipeline takes. With a site-cost
+    table, the table's price with the pipeline's capital annualised at the cell's own rate for PV
+    (site_costs.PIPELINE_RATE_TECH; the table's 5 % if the cell has none), since 1 December 2026;
+    without one, the YAML's baseline and no pipeline. Either way the water enters the cost after
+    the solve (model/accounting.py), not the optimisation."""
+    price = location_costs.get("water_cost_usd_per_m3")
+    if price is None:
+        return baseline_usd_per_m3, None
+    if "water_source_distance_km" not in location_costs or water_usage_m3_per_t is None:
+        return price, None
+    rate = float(rates.get(site_costs.PIPELINE_RATE_TECH, site_costs.PIPELINE_DISCOUNT_RATE))
+    flow = float(water_usage_m3_per_t) * site_costs.REFERENCE_AMMONIA_T_PER_YEAR
+    return site_costs.water_price_at_rate(price, location_costs["water_source_distance_km"],
+                                          location_costs["water_pipeline_multiplier"], rate, flow), rate
+
+
 def run_cell(
     inputs: RunInputs,
     lat: float,
@@ -227,11 +244,10 @@ def run_cell(
         overrides = technology.cell_overrides(inputs.overrides, lat, lon)
         rates = technology.interest_rates(overrides)
         location_costs = overrides.get("__location__", {}) if overrides else {}
-        water_cost_usd_per_m3 = location_costs.get("water_cost_usd_per_m3")
         land_cost_usd_per_km2_year = location_costs.get("land_cost_usd_per_km2_year")
-        if water_cost_usd_per_m3 is None:
-            water_cost_usd_per_m3 = inputs.tech_meta.get("water_cost_baseline_usd_per_m3")
         water_usage_m3_per_t = inputs.tech_meta.get("water_usage_m3_per_t_nh3")
+        water_cost_usd_per_m3, water_pipeline_rate = cell_water_price(
+            location_costs, rates, inputs.tech_meta.get("water_cost_baseline_usd_per_m3"), water_usage_m3_per_t)
 
         network = copy.deepcopy(inputs.base_network)
         network._ramp_limit_basis = settings.ramp_limit_basis
@@ -296,6 +312,8 @@ def run_cell(
     results["run_id"] = os.environ.get("ARC_RUN_ID", "adhoc")
     results["manifest_sha256"] = os.environ.get("ARC_MANIFEST_SHA256", "")
     results["interest_overrides_applied"] = bool(overrides)
+    if water_pipeline_rate is not None:
+        results["water_pipeline_rate"] = water_pipeline_rate
 
     splits = accounting.cost_splits(
         network, inputs.tech_inputs, overrides, time_step=settings.time_step,
@@ -599,7 +617,7 @@ def order_result_columns(df: pd.DataFrame) -> pd.DataFrame:
         "is_gridless_feasible", "simulated_hours", "is_full_year_result",
     ]
     land_and_water = [
-        "water_cost_usd_per_m3", "water_usage_m3_per_t_nh3", f"water_cost_{currency}_per_t",
+        "water_cost_usd_per_m3", "water_pipeline_rate", "water_usage_m3_per_t_nh3", f"water_cost_{currency}_per_t",
         "land_cost_usd_per_km2_year", "land_used_km2", f"land_cost_{currency}_per_t", "land_capacity_cap_mw",
         "land_onshore_pct", "offshore_sea_pct", "land_cell_area_km2", "onshore_area_km2", "offshore_area_km2",
         "elevation_m", "area_cap_mw",

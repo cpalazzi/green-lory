@@ -553,3 +553,35 @@ def test_site_cost_results_must_carry_the_table_values(tmp_path):
         with pytest.raises(ValueError, match=message):
             _check_site_costs(bad, expectations)
 
+
+
+def test_site_cost_results_may_price_the_pipeline_at_the_cells_rate(tmp_path):
+    import numpy as np
+    import pytest
+
+    from arc.qa import _check_site_costs
+    from model import site_costs
+
+    table = tmp_path / "site_costs.csv"
+    frame = pd.DataFrame({
+        "latitude": [-23.0, -23.0], "longitude": [117.0, 151.0],
+        "equipment_cost_multiplier": [1.05, 1.01], "installation_multiplier": [1.34, 1.09], "cold_multiplier": [1.0, 1.25],
+        "plant_multiplier": [1.0, 1.0], "wind_equipment_ratio": [1.0, 1.0], "wind_build_ratio": [1.0, 1.0],
+        "slope_multiplier": [1.2, 1.0], "depth_multiplier": [1.0, 1.0], "labour_multiplier": [1.0, 1.0],
+        "water_source_distance_km": [200.0, 0.0], "water_cost_usd_per_m3": [7.2, 2.28], "land_cost_usd_per_km2_year": [0.0, 0.0],
+    })
+    frame.to_csv(table, index=False)
+    expectations = {"site_costs_csv": table, "site_costs_sha256": None}
+    flow = 1.62 * site_costs.REFERENCE_AMMONIA_T_PER_YEAR
+    price = site_costs.water_price_at_rate(frame.water_cost_usd_per_m3, frame.water_source_distance_km,
+                                           site_costs.pipeline_multiplier(frame), [0.12, 0.08], flow)
+    good = pd.DataFrame({"latitude": [-23.0, -23.0], "longitude": [117.0, 151.0],
+                         "equipment_cost_multiplier": [1.05, 1.01 * 1.25], "build_cost_multiplier": [1.5, 1.09 * 1.25],
+                         "water_cost_usd_per_m3": price, "water_pipeline_rate": [0.12, 0.08],
+                         "interest_rate_solar": [0.12, 0.08], "water_usage_m3_per_t_nh3": [1.62, 1.62]})
+    assert np.isclose(price[1], 2.28) and price[0] > 7.2
+    assert _check_site_costs(good, expectations) == {"site_cost_cells_checked": 2}
+    with pytest.raises(ValueError, match="water"):  # the table's price at another rate
+        _check_site_costs(good.assign(water_cost_usd_per_m3=[7.2, 2.28]), expectations)
+    with pytest.raises(ValueError, match="rates for PV"):
+        _check_site_costs(good.assign(interest_rate_solar=[0.05, 0.08]), expectations)

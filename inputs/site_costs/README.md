@@ -105,4 +105,7 @@ for the power cost) are converted by the shared currency rule (`currency` in
 `inputs/parameters.yaml`: the price year's ECB rate, then euro-area inflation to 2020) and
 stated in USD2020 at the 2020 rate, the site-cost currency. Until 30 October 2026 the unit costs
 were escalated with the US CPI and the power cost was not converted: 1.73 (1.80 at the
-1.5 million m3 a year used until 15 October 2026).
+1.5 million m3 a year used until 15 October 2026). The tables hold the pipeline at 5 %; since
+1 December 2026 a run annualises each cell's pipeline at the cell's rate for PV instead, after
+the solve (`site_costs.water_price_at_rate`): at 20 % it costs almost three times as much,
+4.9 USD2020 per m3 and 100 km.

@@ -447,7 +447,12 @@ def price_water_at_cost_of_capital(result: pd.DataFrame, site_table: pd.DataFram
 
     site_table is the run's site-cost table (results.site_cost_table): at its own rate it must
     give the run's price of water in every cell. The rows also give the rate
-    (water_pipeline_rate)."""
+    (water_pipeline_rate). A run made since 1 December 2026 prices its pipeline so itself
+    (model/surface.py, cell_water_price) and reports water_pipeline_rate: its table is returned
+    unchanged."""
+    if "water_pipeline_rate" in result and PIPELINE_RATE in result and np.allclose(
+            result["water_pipeline_rate"].to_numpy(float), result[PIPELINE_RATE].to_numpy(float), rtol=0.0, atol=1e-12):
+        return result.copy()
     key = ["latitude", "longitude"]
     missing = sorted({PIPELINE_RATE, WATER_PRICE, "water_usage_m3_per_t_nh3", *COMBINE_REQUIRED} - set(result))
     if missing:

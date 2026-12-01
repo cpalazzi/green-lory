@@ -17,7 +17,8 @@ FINANCE_TABLE_MODES), uniform baseline water from the YAML,
 no build or remoteness multipliers, no land rent. The site-cost one of the campaign's site and all
 (``site_costs_<finance>_no_land_rent``, finance also ``ameli``): the same finance, and the
 multipliers and the water price of a site-cost table (model/site_costs.py), whose source price
-must be the YAML's baseline; no land rent.
+must be the YAML's baseline, with the pipeline's capital annualised at each cell's rate for PV by
+the run since 1 December 2026 (model/surface.py, cell_water_price); no land rent.
 """
 
 from __future__ import annotations

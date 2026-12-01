@@ -173,6 +173,27 @@ def test_the_water_price_takes_each_cells_pipeline_rate():
         site_costs.water_price_usd_per_m3(table, flow, np.array([0.0, 0.05]))
 
 
+def test_the_water_price_at_a_rate_adds_the_change_of_rate_to_the_tables_price(tmp_path):
+    table, _ = _table()
+    flow = 1.5 * site_costs.REFERENCE_AMMONIA_T_PER_YEAR
+    price, distance = table.water_cost_usd_per_m3.to_numpy(), table.water_source_distance_km.to_numpy()
+    multiplier = site_costs.pipeline_multiplier(table).to_numpy()
+    # at the table's rate, the table's price exactly; at 10 %, the price of the pipeline at 10 %
+    assert (site_costs.water_price_at_rate(price, distance, multiplier, 0.05, flow) == price).all()
+    np.testing.assert_allclose(site_costs.water_price_at_rate(price, distance, multiplier, [0.10, 0.10], flow),
+                               site_costs.water_price_usd_per_m3(table, flow, np.array([0.10, 0.10])), rtol=1e-12)
+    # one cell at a time, as a run prices it; the cell that holds its source pays the source price
+    assert site_costs.water_price_at_rate(price[1], 0.0, multiplier[1], 0.20, flow) == pytest.approx(2.0)
+    with pytest.raises(ValueError, match="positive"):
+        site_costs.water_price_at_rate(price, distance, multiplier, 0.0, flow)
+    # a run reads the pipeline's distance and multiplier with the price
+    path = tmp_path / "site_costs.csv"
+    table.to_csv(path, index=False)
+    location = site_costs.load_site_cost_overrides(path, ["electrolysis"])[(-23.0, 117.0)]["__location__"]
+    assert location["water_source_distance_km"] == 200.0
+    assert location["water_pipeline_multiplier"] == pytest.approx(multiplier[0])
+
+
 def test_a_cell_without_a_raster_time_goes_through_the_port():
     table, parameters = _table(geography=_geography().assign(travel_min_city_20k_median=[np.nan, 60.0]))
     remote = table.iloc[0]

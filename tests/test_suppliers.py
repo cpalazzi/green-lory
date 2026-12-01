@@ -414,6 +414,12 @@ class WaterAtCostOfCapitalTests(unittest.TestCase):
         self.assertAlmostEqual(far.headline_cost_share_total_pct, 100.0)
         self.assertEqual(far.water_pipeline_rate, 0.12)
 
+    def test_a_run_that_prices_its_own_pipeline_is_left_as_it_is(self):
+        # a run since 1 December 2026 reports the rate its pipeline took (model/surface.py)
+        run = self.result.assign(interest_rate_solar=0.12, water_pipeline_rate=0.12)
+        again = suppliers.price_water_at_cost_of_capital(run, self.site_table)
+        pd.testing.assert_frame_equal(again, run)
+
     def test_the_site_table_must_give_the_runs_price(self):
         with self.assertRaisesRegex(ValueError, "at its own rate"):
             suppliers.price_water_at_cost_of_capital(self.result.assign(interest_rate_solar=0.05),

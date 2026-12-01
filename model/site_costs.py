@@ -18,9 +18,10 @@ For each onshore cell of a land table, site_cost_table() gives
   country, the baseline by choice (the reason is in inputs/parameters.yaml);
 - the water price (USD/m3, the site-cost currency of the technology YAML): the source price
   plus a pipeline from the nearest water source (water_pipeline_cost), its capital annualised at
-  the table's 5 % (water_pipeline.discount_rate). A run with costs of capital by country prices
-  the pipeline at each cell's rate after the solve (water_price_usd_per_m3 here, and
-  model/suppliers.py, price_water_at_cost_of_capital), since water does not enter the solve.
+  the table's 5 % (water_pipeline.discount_rate). A run prices each cell's pipeline at the cell's
+  own rate for PV (PIPELINE_RATE_TECH; water_price_at_rate, called by model/surface.py's
+  cell_water_price), still after the solve, since water does not enter it; for the runs made
+  before 1 December 2026, model/suppliers.py's price_water_at_cost_of_capital does the same.
 
 The remote and cold rules are in inputs/parameters.yaml with their sources. A technology's
 equipment multiplier is equipment x cold, and its build multiplier installation x labour x depth
@@ -245,6 +246,37 @@ def water_price_usd_per_m3(table: pd.DataFrame, flow_m3_per_year: float, discoun
     return table["water_source_cost_usd_per_m3"].to_numpy(float) + pipeline_price
 
 
+# The technology whose interest rate a run's water pipeline takes: PV's, which with onshore wind's
+# is the country's own rate, without the premiums of the other technologies (decided 1 December
+# 2026: a pipeline is low-risk infrastructure, closest to those two)
+PIPELINE_RATE_TECH = "solar"
+
+
+def water_price_at_rate(price_usd_per_m3, distance_km, multiplier, rate, flow_m3_per_year: float):
+    """A site-cost table's water price (USD2020/m3, its pipeline annualised at
+    PIPELINE_DISCOUNT_RATE) with the pipeline's capital annualised at rate instead, element by
+    element (scalars or arrays). The change of the pipeline's yearly cost per m3 and km
+    (water_pipeline_cost at each rate, the diameter of least yearly cost at each), the capital part
+    times the cell's pipeline_multiplier, times the distance to the source, is added to the table's
+    price: a cell at the table's rate keeps its price exactly, although the table stores its
+    multipliers rounded, and a cell that holds its source pays the source price at any rate."""
+    price, distance, factor, rates = np.broadcast_arrays(
+        *(np.asarray(value, dtype=float) for value in (price_usd_per_m3, distance_km, multiplier, rate)))
+    if not np.isfinite(rates).all() or (rates <= 0.0).any():
+        raise ValueError("every discount rate of the water pipeline must be positive")
+    at_table = water_pipeline_cost(flow_m3_per_year)
+    change = np.zeros(price.shape)
+    for value in np.unique(rates):
+        if value == PIPELINE_DISCOUNT_RATE:
+            continue
+        at_rate = water_pipeline_cost(flow_m3_per_year, float(value))
+        at = rates == value
+        change[at] = distance[at] * ((at_rate["capital_usd_per_m3_km"] - at_table["capital_usd_per_m3_km"]) * factor[at]
+                                     + at_rate["energy_usd_per_m3_km"] - at_table["energy_usd_per_m3_km"])
+    out = price + change
+    return float(out) if out.ndim == 0 else out
+
+
 # ---------------------------------------------------------------------------------------------
 # The table
 # ---------------------------------------------------------------------------------------------
@@ -339,14 +371,17 @@ def load_site_cost_overrides(path: str | Path, tech_names) -> dict:
     Every technology gets an equipment multiplier (equipment x cold) and a build multiplier
     (installation x labour x depth x cold, times the slope factor for PV and wind), wind times its
     ratios and the others times plant_multiplier; the location entry carries the water price and
-    the land cost.
+    the land cost, and, for a run to price the pipeline at the cell's own rate
+    (water_price_at_rate), the distance to the water source and the pipeline's multiplier.
     """
     from .plant import normalize_component_name
 
     frame = pd.read_csv(repo_path(path))
     names = [name for name in (normalize_component_name(tech) for tech in tech_names) if name is not None]
+    piped = "water_source_distance_km" in frame.columns
+    pipeline = pipeline_multiplier(frame).to_numpy(float) if piped else np.ones(len(frame))
     index = {}
-    for row in frame.itertuples(index=False):
+    for row, pipeline_factor in zip(frame.itertuples(index=False), pipeline):
         base_build = row.installation_multiplier * row.labour_multiplier * row.depth_multiplier * row.cold_multiplier
         entry = {
             name: {
@@ -361,6 +396,9 @@ def load_site_cost_overrides(path: str | Path, tech_names) -> dict:
             "water_cost_usd_per_m3": float(row.water_cost_usd_per_m3),
             "land_cost_usd_per_km2_year": float(row.land_cost_usd_per_km2_year),
         }
+        if piped:
+            entry["__location__"]["water_source_distance_km"] = float(row.water_source_distance_km)
+            entry["__location__"]["water_pipeline_multiplier"] = float(pipeline_factor)
         index[(round(float(row.latitude), 4), round(float(row.longitude), 4))] = entry
     return index
 

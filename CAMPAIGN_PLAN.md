@@ -202,6 +202,12 @@ source to the cell, added to the LCOA after the solve at 1.5 m³ per tonne of am
 - **Geometry**: distances between 1° cell centres, and a cell that holds a source pays no
   pipeline, though a plant in it may sit 50 km from the water; a stated limitation of the 1°
   model.
+- **The pipeline at the cell's cost of capital (decided 1 December 2026; Carlo: it "standardises
+  the model"):** the pipeline's capital is annualised at the cell's rate for PV and onshore wind,
+  the country's own rate without the premiums of the other technologies, as the plant's capital
+  is at its rates; 5 % in the runs with one rate. The run prices it, still after the solve
+  (`model/surface.py`, `cell_water_price`), so only `all` changes; the runs before 1 December are
+  repriced after the fact by `model/suppliers.py`'s `price_water_at_cost_of_capital`.
 
 ## 1. Weather data layout (small)
 

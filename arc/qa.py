@@ -675,12 +675,20 @@ def _check_site_costs(combined: pd.DataFrame, expectations: dict[str, Any]) -> d
     """Every cell carries the site-cost table's water price, and capacity-weighted equipment and
     build multipliers within the table's range. Equipment: the table's value times its cold
     factor, times wind's ratio or the plant multiplier (both 1 in a land run). Build: the same
-    with the installation factor, up to that times the slope factor."""
+    with the installation factor, up to that times the slope factor. Water: the table's price, or,
+    in runs since 1 December 2026, which report water_pipeline_rate, the table's price with the
+    pipeline at that rate (model/site_costs.py, water_price_at_rate), which must be the cell's
+    rate for PV."""
     path = expectations["site_costs_csv"]
     if expectations.get("site_costs_sha256") and _sha256(path) != expectations["site_costs_sha256"]:
         raise ValueError(f"Site-cost table changed since the manifest was written: {path}")
     table = pd.read_csv(path)
     table["latitude"], table["longitude"] = table["latitude"].round(4), table["longitude"].round(4)
+    priced_at_rate = "water_pipeline_rate" in combined.columns
+    if priced_at_rate:
+        from model import site_costs
+
+        table["water_pipeline_multiplier"] = site_costs.pipeline_multiplier(table)
     results = combined.assign(latitude=combined["latitude"].round(4), longitude=combined["longitude"].round(4))
     merged = results.merge(table, on=["latitude", "longitude"], how="left", suffixes=("", "_table"), indicator=True)
     if (merged["_merge"] != "both").any():
@@ -700,7 +708,22 @@ def _check_site_costs(combined: pd.DataFrame, expectations: dict[str, Any]) -> d
             & (build <= base_build * merged["slope_multiplier"] * parts.max(axis=1) + 1e-9)).all():
         raise ValueError("Result build multipliers lie outside the site-cost table's range")
     water = pd.to_numeric(merged["water_cost_usd_per_m3"], errors="raise")
-    if not ((water - merged["water_cost_usd_per_m3_table"]).abs() <= 1e-9 * merged["water_cost_usd_per_m3_table"].abs().clip(lower=1.0)).all():
+    expected = merged["water_cost_usd_per_m3_table"]
+    if priced_at_rate:
+        rate = pd.to_numeric(merged["water_pipeline_rate"], errors="raise")
+        solar = f"interest_rate_{site_costs.PIPELINE_RATE_TECH}"
+        if solar in merged.columns and not ((rate - pd.to_numeric(merged[solar], errors="raise")).abs() <= 1e-12).all():
+            raise ValueError("Result water pipeline rates differ from the cells' rates for PV")
+        usage = pd.to_numeric(merged["water_usage_m3_per_t_nh3"], errors="raise").unique()
+        if len(usage) != 1:
+            raise ValueError("Results with water by cell must use one amount of water per tonne of ammonia")
+        expected = site_costs.water_price_at_rate(
+            expected.to_numpy(float),
+            merged.get("water_source_distance_km_table", merged["water_source_distance_km"]).to_numpy(float),
+            merged["water_pipeline_multiplier"].to_numpy(float), rate.to_numpy(float),
+            float(usage[0]) * site_costs.REFERENCE_AMMONIA_T_PER_YEAR)
+        expected = pd.Series(expected, index=merged.index)
+    if not ((water - expected).abs() <= 1e-9 * expected.abs().clip(lower=1.0)).all():
         raise ValueError("Result water prices differ from the site-cost table")
     return {"site_cost_cells_checked": int(len(merged))}
 

@@ -116,3 +116,23 @@ def test_the_time_step_must_divide_the_year_in_whole_hours(time_step):
 def test_a_surface_needs_a_land_table():
     with pytest.raises(ValueError, match="land_csv is required"):
         surface.run_surface([(-23.0, -69.0)], land_csv=None)
+
+
+def test_a_cells_water_pipeline_takes_the_cells_rate_for_pv():
+    from model import site_costs
+
+    flow = 1.62 * site_costs.REFERENCE_AMMONIA_T_PER_YEAR
+    location = {"water_cost_usd_per_m3": 5.0, "land_cost_usd_per_km2_year": 0.0,
+                "water_source_distance_km": 150.0, "water_pipeline_multiplier": 1.3}
+    # no site-cost table: the YAML's baseline, no pipeline
+    assert surface.cell_water_price({}, {"solar": 0.12}, 2.28, 1.62) == (2.28, None)
+    # the cell's rate for PV, not the table's 5 %
+    price, rate = surface.cell_water_price(location, {"solar": 0.12, "electrolysis": 0.15}, 2.28, 1.62)
+    assert rate == 0.12
+    assert price == pytest.approx(site_costs.water_price_at_rate(5.0, 150.0, 1.3, 0.12, flow))
+    assert price > 5.0
+    # at 5 %, or without a rate for PV, the table's price
+    assert surface.cell_water_price(location, {"solar": 0.05}, 2.28, 1.62) == (5.0, 0.05)
+    assert surface.cell_water_price(location, {}, 2.28, 1.62) == (5.0, 0.05)
+    # a table without the pipeline's inputs keeps its price
+    assert surface.cell_water_price({"water_cost_usd_per_m3": 5.0}, {"solar": 0.12}, 2.28, 1.62) == (5.0, None)
