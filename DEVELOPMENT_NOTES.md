@@ -145,18 +145,20 @@ Dropped on 27 November:
   country's farmland value: no such study was found, and scaling by Luke's farmland values would
   make Egypt's rent 517 times the US one.
 
-## Supplier tables of `networks_20261129_v1` (29 November 2026)
+## Supplier tables of `networks_20261129_v1` (29 November and 1 December 2026)
 
 The tables for green-dolphin-paper's networks, in `results/campaigns/networks_20261129_v1/suppliers/<network id>/`
 (`suppliers_USD2018.csv` and its provenance file): the land plants that can make at least 1 Mt/yr
 and the sea plants outside protected areas (`python -m model.suppliers export`, the usage in its
-docstring). The plan's section 4, items 1 and 3, and the export of its section 6
-(`CONSOLIDATION_PLAN_20261118.md` in green-porpoise, marked done there).
+docstring). The plan's section 4, items 1 to 3, and the export of its section 6
+(`CONSOLIDATION_PLAN_20261118.md` in green-porpoise).
 
 | Network id (`gpo_gl_dea2050_..._sea_iso1000_1mt_corrected`) | Case | Land and sea suppliers | 4,000 lowest-cost suppliers, USD2018/t | Their potential, Mt/yr | SHA-256 |
 |---|---|---|---|---|---|
 | `wacc5_bflat_wflat_land100oct_fixed` | `base` | 13,196 and 36,807 | 299.3 to 355.7 | 350,765 | `9bdec2796c35...` |
 | `wacc5_bflat_wflat_land20oct_fixed` | `base`, 20 % | 7,961 and 33,891 | 299.3 to 357.4 | 71,352 | `2cc1075d1940...` |
+| `wacc5_bflat_wspat_land100oct_fixed` | water alone | 13,196 and 36,807 | 305.3 to 367.4 | 302,445 | `2230e73b2573...` |
+| `wacc5_bspat_wflat_land100oct_fixed` | construction alone | 13,154 and 36,809 | 333.7 to 416.4 | 158,599 | `ba02d50ca3e5...` |
 | `wacc5_bspat_wspat_land100oct_fixed` | `site` | 13,154 and 36,809 | 333.7 to 423.8 | 152,637 | `a879788797eb...` |
 | `hatton_bflat_wflat_land100oct_fixed` | `finance` | 13,119 and 36,806 | 322.9 to 445.8 | 198,198 | `beb76c8c6598...` |
 | `hatton_bspat_wspat_land100oct_fixed` | `all` | 13,067 and 36,805 | 340.3 to 528.0 | 117,047 | `b57d202f4468...` |
@@ -175,16 +177,39 @@ docstring). The plan's section 4, items 1 and 3, and the export of its section 6
   and `base` gains 54 plants (157.8 Mt/yr), `site` 53 (156.5) and `base` at 20 % 8 (11.8). The 27
   coastal cells that no country covers are left out, as in the finance tables since 13 November:
   on all the land, 2 plants of at least 1 Mt/yr (3.5 Mt/yr).
-- **Checks.** All six pass green-porpoise's `read_supplier_table` (provenance, scope, currency
+- **Water alone and construction alone** (1 December): `base`'s plants
+  with `site`'s water cost, and `site`'s plants with `base`'s water cost, without a new solve,
+  since water does not enter the solve (`python -m model.suppliers combine`; `water_from` in
+  `runs.yaml`). The combined tables sit beside their plant parent's derived table
+  (`derived_land100_wspat`, `derived_land100_wflat`, `derived_sea100_mpa_wspat`,
+  `derived_sea100_mpa_wflat`), and their `provenance.json` records both parents' checks. The
+  water cost, the totals and the headline shares are recomputed by `model/accounting.py`'s rules;
+  a table combined with its own water cost comes back to within 1e-14. Each table has its plant
+  parent's rows, capacities and countries; on land its LCOA is the parent's plus or minus
+  (`site`'s water − `base`'s water) to within 1e-12 USD/t, and `site` − `base` = water +
+  construction on the 13,134 land plants of both. At sea the two water costs are equal (3.24
+  EUR/t, seawater at the plant), so the sea plants of water alone are `base`'s and those of
+  construction alone `site`'s.
+- **The caveat of water alone.** `site`'s water cost includes its construction factors on the
+  water pipeline's capital, which green-serval-paper's split also counts as water: a median
+  0.96 EUR/t (at most 27.83) for the 4,000 lowest-cost suppliers of water alone, too small to
+  change a finding.
+- **Checks.** All eight pass green-porpoise's `read_supplier_table` (provenance, scope, currency
   and hash) and `select_suppliers` (4,000 suppliers), run from green-porpoise's `.venv`.
-- **Not exported**: water alone and construction alone (Deferred). Ameli et al.'s series have
-  tables with the same countries since 13 November (`networks_20261113_v1`).
+- **On ARC** (1 December): all eight, in
+  `/data/engs-df-green-ammonia/engs2523/green-lory-campaigns/networks_20261129_v1/suppliers/`, as
+  for the earlier network campaigns. The six tables of 29 November were first re-exported with the
+  committed `model/suppliers.py` (`4bbd259`), since they recorded the hash of an uncommitted
+  version: the tables are byte-identical, and the provenance files differ only in
+  `exporter_sha256`.
+- **Not exported**: Ameli et al.'s series keep their tables of 13 November (`networks_20261113_v1`),
+  which have the same countries.
 
 ## Open
 
-1. **Networks**: the six tables above, for the networks of green-dolphin-paper on green-porpoise's
-   linopy model (a `runs.yaml` and run store of green-porpoise's own, D3 of the plan), in a
-   session there or in green-dolphin-paper. They are not on ARC yet.
+1. **Networks**: the eight tables above, for the networks of green-dolphin-paper on
+   green-porpoise's linopy model (a `runs.yaml` and run store of green-porpoise's own, D3 of the
+   plan), in a session in green-porpoise (opening prompt of 1 December). All eight are on ARC.
 2. **green-serval-paper**: the finance `\todo`s, for a session there (hand-off of 28 November in
    its `DEVELOPMENT_NOTES.md`, "Luke's rates: hand-off from green-lory"), with Ameli et al.'s two
    series in an appendix, and the land rent sensitivity in a sentence (3.9 % and 10 %,
@@ -214,9 +239,6 @@ him:
 ## Deferred
 
 - Zotero's export setting for items with both a DOI and a URL.
-- The supplier tables of water alone and construction alone (the plan's section 4, item 2): the
-  formula, and its caveat that `site`'s water cost carries the construction factors on the water
-  pipeline's capital.
 - Rates for the network's assets (pipelines, tanks and ports take 7 % over 25 years in
   green-porpoise).
 - The sheet Countries of the form.
@@ -227,6 +249,7 @@ him:
 - `model/finance_template.py` (`read_form`, `real_rates`, `finance_table`, `land_rents`,
   `write_tables`) and `inputs/README.md` (finance);
 - `model/land_rent.py` and `model/sea_cells.py` (`sea_finance_table`);
-- `model/suppliers.py` (`export`, `covering_countries`, `derive_land_share`);
+- `model/suppliers.py` (`export`, `covering_countries`, `derive_land_share`, `combine_costs`,
+  `combine_surfaces`);
 - `arc/manifest.py` and `arc/qa.py` (the cost scopes);
 - `runs.yaml` (the `..._hatton_...` runs).
