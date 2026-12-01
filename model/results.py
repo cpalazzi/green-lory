@@ -1061,18 +1061,23 @@ def supply_shares(frames: Mapping[str, pd.DataFrame], mt_per_year: float, *, by:
 
 def plot_supply_curves(frames: Mapping[str, pd.DataFrame], *, title: str, xmax: float = 10_000.0,
                        ymax: float | None = None, marks: Sequence[float] = (500.0, 2000.0),
-                       names: Mapping[str, str] | None = None, minimum_mt_per_year: float = REFERENCE_OUTPUT_MT_PER_YEAR):
+                       names: Mapping[str, str] | None = None, minimum_mt_per_year: float = REFERENCE_OUTPUT_MT_PER_YEAR,
+                       ax=None):
     """Supply curves (supply_curve) of up to four surfaces, up to xmax Mt/yr and, if ymax is given,
     up to that cost (EUR/t), one colour each (SERIES, in the order given) labelled by its key at its
     right end or where it leaves the top of the chart, and dashed lines at the volumes in marks.
-    names: the key's entry for each surface (its key by default)."""
+    names: the key's entry for each surface (its key by default). ax: the axes to draw on, such as
+    one panel of a larger figure (a new figure by default); returns the axes' figure."""
     import matplotlib.pyplot as plt
     from matplotlib.lines import Line2D
     from matplotlib.ticker import FuncFormatter
 
     if len(frames) > len(SERIES):
         raise ValueError(f"at most {len(SERIES)} curves")
-    fig, ax = plt.subplots(figsize=(9.0, 4.8), layout="constrained")
+    if ax is None:
+        fig, ax = plt.subplots(figsize=(9.0, 4.8), layout="constrained")
+    else:
+        fig = ax.figure
     shown, ends = [], {}
     for (name, frame), colour in zip(frames.items(), SERIES):
         curve = supply_curve(frame, minimum_mt_per_year=minimum_mt_per_year)
