@@ -25,9 +25,12 @@ PV output. The wake factor (weather.wind_wake_factor) is applied when the profil
     python -m model.weather_profiles check --cutout <cutout.nc> --output <report.json>
     python -m model.weather_profiles convert --cutout <cutout.nc> --cells <south>:<north> --output <band.nc>
     python -m model.weather_profiles stack --bands <band dir> --output <weather dir>
+    python -m model.weather_profiles min-temperature --cutout <cutout.nc> --output <csv>
 
 `check` and `convert` need atlite: they run on ARC in jobs (arc/jobs/11_weather_profiles.sh), with
-the green-condor environment.
+the green-condor environment. `min-temperature` reads the cutout with xarray alone: each cell's
+coldest hour of the year (coldest_hour), on its land and at sea, for the cold factor
+(model/site_costs.py); it runs on ARC in the same job.
 """
 from __future__ import annotations
 
@@ -423,6 +426,66 @@ def write_stack(bands: list[Path], output_dir: Path, sea: bool = False) -> dict:
     return record
 
 
+# ---------------------------------------------------------------------------------------------
+# The coldest hour (the cold factor of model/site_costs.py)
+# ---------------------------------------------------------------------------------------------
+
+def coldest_hour(temperature: xr.DataArray, cells: pd.DataFrame, point_weights: pd.DataFrame | None,
+                 chunk_hours: int = 168) -> pd.DataFrame:
+    """Each cell's lowest hourly air temperature (C, at 2 m) over the cutout's year, on its land
+    and at sea: the coldest hour of the cell's land-weighted and water-weighted temperature, the
+    weights of the profiles (cell_point_weights), so the coldest hour of the weather that the
+    cell's land and sea plants run on. temperature is the cutout's `temperature` (K), with
+    dimensions time, y and x; it is read chunk_hours at a time."""
+    point_lats = np.asarray(temperature["y"].values, dtype=float)
+    point_lons = np.asarray(temperature["x"].values, dtype=float)
+    weights = cell_point_weights(point_lats, point_lons, cells, point_weights)
+    n = len(cells)
+    matrices = {kind: aggregation_matrix(weights, kind, n, len(point_lats), len(point_lons)) for kind in ("land", "sea")}
+    lowest = {kind: np.full(n, np.inf) for kind in matrices}
+    for start in range(0, temperature.sizes["time"], chunk_hours):
+        block = temperature.isel(time=slice(start, start + chunk_hours)).transpose("time", "y", "x")
+        values = np.asarray(block.values, dtype=np.float64).reshape(block.sizes["time"], -1).T  # points x hours
+        if not np.isfinite(values).all():
+            raise ValueError(f"the cutout's temperature has missing values in hours {start} to {start + chunk_hours - 1}")
+        for kind, (matrix, _) in matrices.items():
+            lowest[kind] = np.minimum(lowest[kind], (matrix @ values).min(axis=1))
+        LOGGER.info("coldest hour: %d of %d hours read", min(start + chunk_hours, temperature.sizes["time"]), temperature.sizes["time"])
+    out = cells[["latitude", "longitude"]].reset_index(drop=True).copy()
+    for kind, (_, has_area) in matrices.items():
+        out[f"{kind}_min_temperature_c"] = np.where(has_area, lowest[kind] - 273.15, np.nan).round(2)
+    return out
+
+
+def write_min_temperature(cutout_path: Path, output: Path) -> dict:
+    """The coldest hour of every cell of -90 to 89 degrees (band_cells), with a provenance file
+    beside the table."""
+    if output.exists():
+        raise FileExistsError(f"refusing to overwrite {output}")
+    started = time.perf_counter()
+    with xr.open_dataset(cutout_path) as cutout:
+        table = coldest_hour(cutout["temperature"], band_cells(-90, 89), pd.read_csv(WEIGHTS_CSV))
+        hours = int(cutout.sizes["time"])
+        first, last = (str(pd.Timestamp(cutout["time"].values[i])) for i in (0, -1))
+    output.parent.mkdir(parents=True, exist_ok=True)
+    table.to_csv(output, index=False)
+    stat = cutout_path.stat()
+    record = {
+        "written_by": "python -m model.weather_profiles min-temperature",
+        "statistic": "the lowest hourly 2 m air temperature of each cell's land-weighted and water-weighted temperature "
+                     "(C), the weights of the weather profiles",
+        "cutout": {"path": str(cutout_path), "bytes": stat.st_size, "modified_utc": pd.Timestamp(stat.st_mtime, unit="s").isoformat(),
+                   "hours": hours, "first": first, "last": last},
+        "point_weights": {"path": str(WEIGHTS_CSV.relative_to(INPUTS_DIR.parent)), "sha256": _sha256(WEIGHTS_CSV)},
+        "parameters": file_record(),
+        "rows": len(table),
+        "sha256": _sha256(output),
+        "seconds": round(time.perf_counter() - started, 1),
+    }
+    output.with_name(output.stem + "_provenance.json").write_text(json.dumps(record, indent=2) + "\n")
+    return record
+
+
 def main(argv: list[str] | None = None) -> int:
     parser = argparse.ArgumentParser(description=__doc__.split("\n\n")[0])
     sub = parser.add_subparsers(dest="command", required=True)
@@ -437,6 +500,9 @@ def main(argv: list[str] | None = None) -> int:
     stack_parser.add_argument("--bands", type=Path, required=True)
     stack_parser.add_argument("--output", type=Path, required=True)
     stack_parser.add_argument("--sea", action="store_true", help="a sea run's stack: the wind at sea, no PV output")
+    cold_parser = sub.add_parser("min-temperature", help="each cell's coldest hour, on land and at sea (the cold factor)")
+    cold_parser.add_argument("--cutout", type=Path, required=True)
+    cold_parser.add_argument("--output", type=Path, required=True)
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format="%(asctime)s %(levelname)s %(message)s")
     if args.command == "check":
@@ -448,6 +514,9 @@ def main(argv: list[str] | None = None) -> int:
     elif args.command == "convert":
         south, north = (int(value) for value in args.cells.split(":"))
         convert_band(args.cutout, south, north, args.output)
+    elif args.command == "min-temperature":
+        record = write_min_temperature(args.cutout, args.output)
+        print(f"wrote {record['rows']} cells to {args.output} in {record['seconds']:.0f} s")
     else:
         record = write_stack(sorted(args.bands.glob("band_*.nc")), args.output, sea=args.sea)
         print(f"wrote {len(record['files'])} files to {args.output}")

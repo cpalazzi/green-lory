@@ -135,3 +135,22 @@ def test_stack_is_read_by_the_weather_loader(tmp_path):
         frame = weather.cell_profiles(sea, -23, 151)
     assert frame["wind"].iloc[0] == pytest.approx(0.5 * weather.WIND_WAKE_FACTOR)  # the wind at sea
     assert frame["solar"].iloc[0] == 0.0 and frame["solar_tracking"].iloc[0] == 0.0
+
+
+def test_the_coldest_hour_is_that_of_the_cells_weighted_temperature():
+    lats, lons = np.arange(-24.0, -21.99, 0.25), np.arange(116.0, 118.01, 0.25)
+    hours = 10
+    values = np.full((hours, len(lats), len(lons)), 280.0)
+    iy, ix = int(np.flatnonzero(np.isclose(lats, -23.0))[0]), int(np.flatnonzero(np.isclose(lons, 117.0))[0])
+    values[7, iy, ix] = 200.0  # one point of the cell 80 K colder in hour 7
+    coords = {"time": pd.date_range("2019-01-01", periods=hours, freq="h"), "y": lats, "x": lons}
+    temperature = xr.DataArray(values, dims=("time", "y", "x"), coords=coords)
+    cells = _cell(-23, 117, 1.0)  # all land, no water
+    table = wp.coldest_hour(temperature, cells, None, chunk_hours=3)
+    weights = wp.cell_point_weights(lats, lons, cells)
+    share = weights.loc[(weights.iy == iy) & (weights.ix == ix), "land_km2"].sum() / weights["land_km2"].sum()
+    assert table["land_min_temperature_c"].iloc[0] == pytest.approx(280.0 - 80.0 * share - 273.15, abs=0.006)
+    assert np.isnan(table["sea_min_temperature_c"].iloc[0])
+    values[3, 0, 0] = np.nan
+    with pytest.raises(ValueError, match="missing values"):
+        wp.coldest_hour(xr.DataArray(values, dims=("time", "y", "x"), coords=coords), cells, None, chunk_hours=3)

@@ -26,11 +26,15 @@
 #   writes a sea run's stack instead, the wind at sea and no PV output (<campaign>/profiles_sea)
 #     ARC_RELEASE=<release> ARC_MODE=stack ARC_BANDS=<campaign>/bands ARC_OUTPUT=<campaign>/profiles \
 #       sbatch --partition=short --time=04:00:00 --cpus-per-task=8 --mem=64G --output=<campaign>/logs/%x-%j.out arc/jobs/11_weather_profiles.sh
+#   min-temperature: each cell's coldest hour of 2019, on land and at sea, for the cold factor
+#   (inputs/site_costs/cell_min_temperature.csv); reads the cutout's temperature a week at a time
+#     ARC_RELEASE=<release> ARC_MODE=min-temperature ARC_OUTPUT=<campaign>/cell_min_temperature.csv \
+#       sbatch --partition=short --time=12:00:00 --cpus-per-task=8 --mem=64G --output=<campaign>/logs/%x-%j.out arc/jobs/11_weather_profiles.sh
 #
 # The green-condor environment is borrowed read-only: it has atlite 0.4.1, which green-lory-env lacks.
 set -euo pipefail
 : "${ARC_RELEASE:?pinned source release directory required}"
-: "${ARC_MODE:?check, convert or stack}"
+: "${ARC_MODE:?check, convert, stack or min-temperature}"
 : "${ARC_OUTPUT:?output path required}"
 CUTOUT="${ARC_CUTOUT:-/data/engs-df-green-ammonia/engs2523/green-condor/data/global_cutout_2019.nc}"
 PY="${ARC_ENV:-/data/engs-df-green-ammonia/engs2523/envs/green-condor-env}/bin/python"
@@ -55,6 +59,11 @@ case "$ARC_MODE" in
     : "${ARC_BANDS:?directory of band files required}"
     [[ -e "$ARC_OUTPUT" ]] && { echo "ERROR: refusing to overwrite $ARC_OUTPUT" >&2; exit 2; }
     "$PY" -m model.weather_profiles stack --bands "$ARC_BANDS" --output "$ARC_OUTPUT" ${ARC_SEA:+--sea}
+    ;;
+  min-temperature)
+    [[ -e "$ARC_OUTPUT" ]] && { echo "ERROR: refusing to overwrite $ARC_OUTPUT" >&2; exit 2; }
+    "$PY" -m model.weather_profiles min-temperature --cutout "$CUTOUT" --output "$ARC_OUTPUT"
+    sha256sum "$ARC_OUTPUT"
     ;;
   *) echo "ERROR: unknown mode $ARC_MODE" >&2; exit 2;;
 esac
