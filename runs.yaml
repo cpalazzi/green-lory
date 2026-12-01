@@ -613,6 +613,55 @@ runs:
       The capacities of all at sea x the unprotected share of each cell's sea; LCOA and designs
       are the parent's.
 
+# Water alone and construction alone, the cost cases of the green-serval paper that add one kind
+# of site cost to base: one case's plants with the other case's water cost, without a new solve
+# (`python -m model.suppliers combine`, run locally on the derived tables above; provenance.json
+# beside each table). Water does not enter the solve (model/accounting.py adds its cost after
+# it), so the plant parent's designs, plant costs and capacities stand. Site's price of water
+# includes its construction factors on the water pipeline's capital, so water alone carries that
+# part of the construction cost, as the paper's split of the cost does (model/results.py,
+# cost_factors). At sea the two water costs are equal: the plants take seawater on site.
+
+  gl_dea2050_wacc5_bflat_wspat_land100oct_fixed:
+    role: campaign water alone, all the land that remains
+    runner: derived
+    derived_from: gl_dea2050_wacc5_bflat_wflat_land100oct_fixed
+    water_from: gl_dea2050_wacc5_bspat_wspat_land100oct_fixed
+    land_share: 1.0
+    land_table: land_center_slope20_20261008_v2/max_capacities_center_100pct_slope20.csv
+    notes: >-
+      The plants of base (designs, plant costs, capacities) with the water cost of site.
+
+  gl_dea2050_wacc5_bspat_wflat_land100oct_fixed:
+    role: campaign construction alone, all the land that remains
+    runner: derived
+    derived_from: gl_dea2050_wacc5_bspat_wspat_land100oct_fixed
+    water_from: gl_dea2050_wacc5_bflat_wflat_land100oct_fixed
+    land_share: 1.0
+    land_table: land_center_slope20_20261008_v2/max_capacities_center_100pct_slope20.csv
+    notes: >-
+      The plants of site (designs, plant costs, capacities) with the water cost of base.
+
+  gl_dea2050_wacc5_bflat_wspat_land100oct_fixed_offshore_mpa:
+    role: campaign water alone at sea, all the sea outside protected areas
+    runner: derived
+    derived_from: gl_dea2050_wacc5_bflat_wflat_land100oct_fixed_offshore_mpa
+    water_from: gl_dea2050_wacc5_bspat_wspat_land100oct_fixed_offshore_mpa
+    land_share: 1.0
+    protected_areas: inputs/site_costs/protected_areas.csv
+    notes: >-
+      The sea plants of base with the water cost of site at sea, which equals base's.
+
+  gl_dea2050_wacc5_bspat_wflat_land100oct_fixed_offshore_mpa:
+    role: campaign construction alone at sea, all the sea outside protected areas
+    runner: derived
+    derived_from: gl_dea2050_wacc5_bspat_wspat_land100oct_fixed_offshore_mpa
+    water_from: gl_dea2050_wacc5_bflat_wflat_land100oct_fixed_offshore_mpa
+    land_share: 1.0
+    protected_areas: inputs/site_costs/protected_areas.csv
+    notes: >-
+      The sea plants of site with the water cost of base at sea, which equals site's.
+
 
 # The campaign's finance and all with Ameli et al.'s (2021) reduced WACC by country, the series of
 # Verschuur et al. (2024), the finance case from 11 to 26 November 2026, chosen so that it compares
