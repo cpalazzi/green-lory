@@ -277,32 +277,30 @@ site_costs:
     # district-heating transmission line 113)
     materials_share: 0.30
 
-# Land rent, a sensitivity (model/land_rent.py; decided 27 November 2026): no case pays one. A rent
-# does not change the plant's design, so the sensitivity adds it to a run's results after the
-# solve: every plant pays the US rent of each land-cover class its PV and wind take up (the IGBP
-# classes of MODIS MCD12C1, as land.*_class_availability), in US dollars of the price year per
-# acre a year
+# Land rent, a sensitivity (model/land_rent.py; decided 27 November 2026): no case pays one. The
+# sensitivity charges each land plant a share of the revenue of its PV and wind, valued at their
+# cost, and adds it to a run's results after the solve
 land_rent:
-  price_year: 2025
-  classes:
-    cropland: [12, 14]  # croplands, and cropland and natural vegetation mosaics: wind only
-    rangeland: [6, 7, 8, 9, 10]  # shrublands, savannas and grasslands
-    barren: [16]
-    urban: [13]  # rooftop PV
-  # The US averages of USDA NASS's cash rents for 2025 (Land Values and Cash Rents, August 2025):
-  # cropland 161, pasture 15.50. Barren land pays the pasture rent, as the US Bureau of Land
-  # Management charges solar and wind on its desert land at the pasture rent of the state (43 CFR
-  # 2806.52(a); 1.96 USD/acre in Arizona to 13.00 in California in 2025, BLM IM 2026-003, att. 1);
-  # urban land, for rooftop PV, the cropland rent
-  usd_per_acre:
-    cropland: 161.0
-    rangeland: 15.50
-    barren: 15.50
-    urban: 161.0
-  # Wind pays on this share of its spacing area (land.wind_land_use_km2_per_gw), PV on all of its
-  # land: the Bureau's encumbrance factors, "100 percent for solar energy" and "for wind energy an
-  # amount determined by the Secretary, but not less than 10 percent" (43 CFR 2806.52(a)(1)(ii), as
-  # amended on 1 August 2025, 90 FR 36114)
+  revenue_shares:
+    # The capacity fee of the US Bureau of Land Management for solar and wind on federal land,
+    # "3.9 percent of the project's annual gross proceeds from the sale of electricity", due where
+    # it exceeds the rent per acre (43 CFR 2806.52(b)(1), last amended on 1 August 2025)
+    central: 0.039
+    # German onshore wind: leases were "around 10 percent of the annual electricity revenue of a
+    # wind turbine" a few years before 2024, with cases of 30 to 50 % since (taz, in Clean Energy
+    # Wire, 15 October 2024); the municipal utilities' association VKU compares the government's
+    # proposed cap of 3.5 % with an average of 10 % (Clean Energy Wire, 5 October 2026)
+    high: 0.10
+  # A rent per area, for the check of lease_per_tonne: the Navajo Nation's lease for the Painted
+  # Desert Power project (750 MW of PV with batteries), raised from 65 to 545 USD per acre a year in
+  # January 2026 (Navajo Nation Council, 12 January 2026), taken as 2025 dollars, the last year of
+  # the currency rule
+  navajo_lease_usd_per_acre: 545.0
+  navajo_lease_price_year: 2025
+  # PV pays the rent per area on all of its land, wind on this share of its spacing area
+  # (land.wind_land_use_km2_per_gw): the Bureau's encumbrance factors, "100 percent for solar
+  # energy" and "for wind energy an amount determined by the Secretary, but not less than 10
+  # percent" (43 CFR 2806.52(a)(1)(ii), as amended on 1 August 2025, 90 FR 36114)
   wind_rent_share: 0.10
 
 # Currency. The model works in euros of 2020. A cost stated in another currency or price year

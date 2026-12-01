@@ -34,7 +34,8 @@ the mean of the country's group rates. The land rent, in any currency and unit (
 where the unit is blank), is stated as the site-cost table's land_cost_usd_per_km2_year
 (land_rents): in 2020 euros by the model's currency rule (model.parameters.eur2020_per, which needs
 the rates of the rent's currency and price year), per km2, then in the table's 2020 dollars. No
-case pays a rent; the land rent sensitivity (model/land_rent.py) uses US rents by land-cover class.
+case pays a rent; the land rent sensitivity (model/land_rent.py) charges a share of the revenue of
+the plant's PV and wind.
 Rows for regions or sites are refused: they need the regions' boundaries and a rule for the cells
 near a site.
 """

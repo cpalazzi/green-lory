@@ -165,9 +165,9 @@ form's rents in the site-cost table's 2020 dollars per km² a year (`land_cost_u
 `model.parameters.eur2020_per`), per km² (100 hectares or 247.1 acres; rents per MW are not read
 yet), then in 2020 dollars at the rate at which the model turns them back into euros, 0.875506
 EUR/USD. With `--repeated-rents-are-fills`, a rent that two or more rows share is a fill, not a
-country's own value, and pays none. The land rent sensitivity uses US rents by land-cover class
-instead (`model/land_rent.py`, `land_rent` in `parameters.yaml`), added after the solve, which a
-rent does not change.
+country's own value, and pays none. The land rent sensitivity charges a share of the revenue of
+the plant's PV and wind instead (`model/land_rent.py`, `land_rent` in `parameters.yaml`), added
+after the solve.
 The water pipelines keep the 5 % of `site_costs.water_pipeline.discount_rate`
 in `parameters.yaml`.
 
