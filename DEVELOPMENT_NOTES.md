@@ -205,17 +205,59 @@ docstring). The plan's section 4, items 1 to 3, and the export of its section 6
 - **Not exported**: Ameli et al.'s series keep their tables of 13 November (`networks_20261113_v1`),
   which have the same countries.
 
+## Site factors of 1 December 2026
+
+Two construction factors were simplified on 1 December for the papers' high-level framing
+(Carlo, in green-serval-paper's review):
+
+- **One remote factor.** The equipment part of each technology's capital cost takes the
+  installation factor, x2 at Shamattawa (0.85 days from a city of 20,000), instead of the
+  transportation element alone (x1.6). The two parts stay separate, because the slope factor
+  scales installation only.
+- **The cold factor by temperature**, in place of the step at 60 degrees or 3,000 m. It follows
+  each cell's coldest hour of 2019 in the ERA5 data of the weather profiles: 1 where it is no
+  colder than the coldest hour of Corpus Christi's cell, 1.25 where it is at least as cold as
+  Yamal's, linear in between (Carlo, 1 December: "love that Corpus Yamal interpolation"), so it
+  rests on one variable of the model's own weather and on the one comparison that gives the 25 %
+  (Songhurst 2018). Unlike latitude and elevation, it tells a mild coast from a cold interior at
+  the same latitude. Its limitation, stated in green-serval-paper's limitations on 1 December: IEA
+  Wind's practice classifies cold sites from ten or more years of temperatures (below -20 C on
+  more than nine days a year, or an annual mean below 0 C; Recommended Practice 13, 2017,
+  section 3.1), so a factor from the coldest hour of one year shows a possible sensitivity, not a
+  site assessment.
+- **The water pipeline at the cell's cost of capital**, in the runs themselves. The run
+  annualises each cell's pipeline at the cell's rate for PV and onshore wind, the country's own
+  rate, still after the solve, since water does not enter it (`surface.cell_water_price`; the
+  result column `water_pipeline_rate`; the merge check accepts it). Only `all` changes; `site`
+  and the other runs with one rate keep 5 %. At four test cells of `all`: Saudi Arabia (5.3 %,
+  551 km from water) 12.92 to 13.23 USD2020/m3, Sudan (26.3 %, 638 km) 26.78 to 94.05.
+
+The coldest hours come from one job on ARC that reads the cutout's temperature
+(`python -m model.weather_profiles min-temperature`, `arc/jobs/11_weather_profiles.sh`), into
+`inputs/site_costs/cell_min_temperature.csv`. The site-cost tables are then rebuilt in place
+(`inputs/site_costs/site_costs_center_20pct_slope20.csv` and `site_costs_sea_20pct.csv`). In a
+trial with the cold bands, only the equipment and cold multipliers and, on land, the water price
+(whose pipeline takes both) changed: equipment equalled installation in every cell.
+
+The factors change the designs of `site` and `all`, so those runs are solved again under their
+ids, as the reruns of 13 November were: `site`, and `all` with each series of rates (`hatton`,
+`amelired`, `amelilc`), on land at 20 % and at sea. The 100 % land and `_mpa` sea runs, water
+alone and construction alone are then derived again. `base` and `finance` stand.
+
 ## Open
 
 1. **Networks**: the eight tables above, for the networks of green-dolphin-paper on
    green-porpoise's linopy model (a `runs.yaml` and run store of green-porpoise's own, D3 of the
    plan), in a session in green-porpoise (opening prompt of 1 December). All eight are on ARC.
-2. **green-serval-paper**: the finance `\todo`s, for a session there (hand-off of 28 November in
-   its `DEVELOPMENT_NOTES.md`, "Luke's rates: hand-off from green-lory"), with Ameli et al.'s two
-   series in an appendix, and the land rent sensitivity in a sentence (3.9 % and 10 %,
-   the Navajo lease as a check; the figures for Luke's `all` are under Results). Sources for
-   Zotero if the paper cites them: 43 CFR 2806.52; Clean Energy Wire, 15 October 2024 (McGovan)
-   and 5 October 2026 (Amelang); Navajo Nation Council, 12 January 2026.
+   After the runs of the site factors of 1 December, the tables of water alone, construction
+   alone, `site`, `all` and `all` at 20 %, and those of `all` with Ameli et al.'s series, are to
+   be exported again; the networks of those cases wait for them (Carlo, 1 December: worth the
+   rerun). `base`, `base` at 20 % and `finance` stand. The new runs price their water pipeline
+   at each cell's rate, so the exports carry it as green-serval-paper's figures do. In the finance
+   cases the network's own assets are to take country rates too (Carlo, 1 December), by a simple
+   rule for assets that cross borders, decided in green-porpoise.
+2. **green-serval-paper**: the finance `\todo`s were resolved there on 1 December. Its figures
+   wait for the runs of the site factors of 1 December (`scripts/make_figures.py`).
 3. **Development notes elsewhere**: from 27 November they are tracked in Carlo's own repositories
    (his global instructions). green-caribou-paper, green-condor-paper, green-porpoise,
    green-serval-paper, tartan-tortoise and yellow-cat-confirmation still ignore theirs; clean each
@@ -233,14 +275,15 @@ him:
 ## Zotero (Carlo)
 
 - Delete the automatic export to `green-dolphin-paper/paper/Energy references.bib`, then the file.
+- Add, for the limitation of the cold factor: IEA Wind TCP Task 19 (2017), *Expert Group Study on
+  Recommended Practices 13: Wind Energy in Cold Climates*, 2nd edition,
+  https://iea-wind.org/wp-content/uploads/2022/12/RP-13.2-Cold-Climates.pdf (section 3.1).
 - Tidy the IRENA entries: the cost-of-financing title ends in ", International Renewable Energy
   Agency", and the 2023 cost report has no institution or URL.
 
 ## Deferred
 
 - Zotero's export setting for items with both a DOI and a URL.
-- Rates for the network's assets (pipelines, tanks and ports take 7 % over 25 years in
-  green-porpoise).
 - The sheet Countries of the form.
 - One figure style for the two papers.
 
