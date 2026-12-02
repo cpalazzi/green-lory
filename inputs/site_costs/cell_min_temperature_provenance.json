@@ -1,0 +1,23 @@
+{
+  "written_by": "python -m model.weather_profiles min-temperature",
+  "statistic": "the lowest hourly 2 m air temperature of each cell's land-weighted and water-weighted temperature (C), the weights of the weather profiles",
+  "cutout": {
+    "path": "/data/engs-df-green-ammonia/engs2523/green-condor/data/global_cutout_2019.nc",
+    "bytes": 311187761119,
+    "modified_utc": "2025-12-10T19:02:28.507375001",
+    "hours": 8760,
+    "first": "2019-01-01 00:00:00",
+    "last": "2019-12-31 23:00:00"
+  },
+  "point_weights": {
+    "path": "inputs/weather/era5_point_weights_1deg.csv",
+    "sha256": "128cc6842d3cc73906cd148dd864ef5d6ad3b7bbabb6864b95ebfe64fff54bf8"
+  },
+  "parameters": {
+    "path": "inputs/parameters.yaml",
+    "sha256": "1115a87a09ba8ae3091d8abc7b0c923a632ce73397102c89a5688f8ccc3b7240"
+  },
+  "rows": 64800,
+  "sha256": "c5df26ac4f90fdf7ae882a86d3558dbd675de789ea4627f1d814f574e65226b5",
+  "seconds": 1903.6
+}
