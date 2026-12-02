@@ -256,8 +256,42 @@ ids, as the reruns of 13 November were: `site`, and `all` with each series of ra
 `amelired`, `amelilc`), on land at 20 % and at sea. The 100 % land and `_mpa` sea runs, water
 alone and construction alone are then derived again. `base` and `finance` stand.
 
+## Names of the cases and of the cost's parts (2 December 2026)
+
+The case `all` is called `site+finance` from 2 December (Carlo), because "all" also names the
+finance tables' group of every technology and reads as an ordinary word. Run ids keep their
+tokens and the job tokens keep `camp-all`. The parts of the cost are named for what they change
+(Carlo, 2 December), in the code, the notebook, the docs and the papers:
+
+- **site factor**: remoteness x cold x slope. It multiplies each technology's capital cost,
+  equipment and installation alike (slope only PV's and wind's installation), and so its fixed
+  O&M, so "construction factor", its earlier name, said too little;
+- **water delivery**: the pipeline from the nearest water source, its capital raised by the site
+  factor and annualised at the cell's cost of capital;
+- **site costs**: the two together, what `site` adds to `base`;
+- **cost of capital**: what `finance` adds to `base`;
+- **interaction**: what `site+finance` adds beyond the site costs and the cost of capital, the
+  cost of capital on the capital that the site factor adds;
+- **treated-water cost**: the cost of water at its source, 2 EUR2020/m3, the cost of
+  desalinated water, paid at sea, lake and river alike and in every case, `base` included. Fresh
+  water could be treated at lower cost; paying the desalination cost at lakes and rivers leaves
+  fresh water to other users. It is a cost, not a price, since no seller sets it; it was called
+  the source price.
+
+The derived cases water alone and construction alone are called water delivery alone and site
+factor alone. `model/results.py` takes the keys `site_factor`, `water_delivery`,
+`cost_of_capital` and `interaction` and still reads the old ones; column names, file names and
+run ids are unchanged.
+
 ## Open
 
+0. **After the global stage of `campaign_20261202_v1`** (Carlo, 2 December): copy the runs back,
+   derive the 100 % land, `_mpa` sea, water delivery alone and site factor alone tables again,
+   update the run store, then delete the results they supersede, locally and on ARC (through a
+   dated `_to_delete_<date>/` folder with a manifest): the earlier `bspat_wspat` runs of `site`
+   and `site+finance` with each series of rates, their derived tables and the supplier tables
+   exported from them, and the networks of 11 to 13 November run on those tables (Carlo, 2
+   December).
 1. **Networks**: the eight tables above, for the networks of green-dolphin-paper on
    green-porpoise's linopy model (a `runs.yaml` and run store of green-porpoise's own, D3 of the
    plan), in a session in green-porpoise (opening prompt of 1 December). All eight are on ARC.
