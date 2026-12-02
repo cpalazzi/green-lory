@@ -247,14 +247,17 @@ def test_cost_factors_add_up_to_each_case():
     both = _case_frame([400.0, 395.0], [387.0, 387.0], [13.0, 8.0])
     factors = results.cost_factors(base, site, finance, both).set_index("longitude")
     row = factors.loc[-69.0]
-    assert (row["base"], row["construction"], row["water"], row["finance"]) == (303.0, 50.0, 10.0, 30.0)
+    assert (row["base"], row["site_factor"], row["water_delivery"], row["cost_of_capital"]) == (303.0, 50.0, 10.0, 30.0)
+    # the keys before 2 December 2026, which green-serval-paper's script still reads
+    assert (row["construction"], row["water"], row["finance"]) == (50.0, 10.0, 30.0)
     assert row["interaction"] == pytest.approx(400.0 - 303.0 - 50.0 - 10.0 - 30.0)
     assert factors.loc[-100.0, "finance"] == -20.0 and factors.loc[-100.0, "potential_mt_per_year"] == 0.5
     assert row["iso3"] == "CHL" and row["finance_region"] == "Central and South America"
     assert row["un_region"] == "Americas" and row["un_sub_region"] == "Latin America and the Caribbean"
     import matplotlib
     matplotlib.use("Agg")
-    figure = results.plot_region_costs(factors.reset_index(), ["construction", "water", "finance", "interaction"], title="t")
+    figure = results.plot_region_costs(factors.reset_index(), ["site_factor", "water_delivery", "cost_of_capital", "interaction"], title="t")
+    results.plot_region_costs(factors.reset_index(), ["construction", "water", "finance", "interaction"], title="old keys")
     labels = [label.get_text() for label in figure.axes[0].get_yticklabels()]
     # from the bottom up: the dearer region first, so that the cheapest is at the top
     assert labels == ["Latin America and the Caribbean (1)", "Northern America (1)"]

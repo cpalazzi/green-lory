@@ -148,6 +148,44 @@ def site_cost_table(run_id: str) -> pd.DataFrame:
     return pd.read_csv(repo_path(run["site_costs_csv"]))
 
 
+def site_cost_layers(surface: pd.DataFrame, run_id: str) -> pd.DataFrame:
+    """The cells of surface with the layers of the run's site-cost table (site_cost_table), to map
+    one by one: the remote factor (`equipment_cost_multiplier`, equal to `installation_multiplier`),
+    the cold factor (`cold_multiplier`) and the coldest hour it follows (`min_temperature_c`), the
+    slope factor on the installation part of PV and wind (`slope_multiplier`) and the price of water
+    (`water_cost_usd_per_m3`); and site_factor, the remote times the cold factor, the factor on the
+    capital cost of every technology, equipment and installation alike, and so on its fixed O&M, a
+    share of that cost (on land the slope factor also raises the installation of PV and wind)."""
+    key = ["latitude", "longitude"]
+    layers = surface[key].merge(site_cost_table(run_id), on=key, how="inner", validate="one_to_one")
+    return layers.assign(site_factor=layers["equipment_cost_multiplier"] * layers["cold_multiplier"])
+
+
+def site_factor_cells(land_run: str, sea_run: str) -> pd.DataFrame:
+    """Every cell of the site-cost tables of a land run and of its sea run, whether or not it holds a
+    plant, the land row over the sea row where a coastal cell has both (`site`: "land" or "sea"),
+    with the site factor of site_cost_layers (`site_factor`, the remote times the cold factor): one
+    map of each factor for land and sea."""
+    key = ["latitude", "longitude"]
+    land = site_cost_table(land_run).assign(site="land")
+    sea = site_cost_table(sea_run).assign(site="sea")
+    sea = sea[~sea.set_index(key).index.isin(land.set_index(key).index)]
+    cells = pd.concat([sea, land], ignore_index=True)
+    return cells.assign(site_factor=cells["equipment_cost_multiplier"] * cells["cold_multiplier"])
+
+
+def site_factor_note(cells: pd.DataFrame, column: str, decimals: int = 2) -> str:
+    """The text of a map's box for site_factor_cells: the median and the 10th to 90th percentiles of
+    column over the land cells and over the sea cells."""
+    number = "{:" + f",.{decimals}f" + "}"
+    lines = []
+    for site in ("land", "sea"):
+        values = cells.loc[cells["site"] == site, column]
+        low, median, high = (number.format(values.quantile(q)) for q in (0.1, 0.5, 0.9))
+        lines.append(f"{site.capitalize()} cells: median {median}, 10th to 90th percentile {low} to {high} ({len(values):,})")
+    return "\n".join(lines)
+
+
 def protected_areas(cells: pd.DataFrame | None = None) -> pd.DataFrame:
     """The protected areas of each cell (inputs/site_costs/protected_areas.csv, written by
     python -m model.site_geography protected-areas): its land and water as the land tables count
@@ -844,15 +882,25 @@ RAMPS = {
     "orange": ("#fde4d8", "#eb6834", "#7a2e0e"),  # construction
     "aqua": ("#d2f1e4", "#1baf7a", "#0b4f37"),  # finance
     "violet": ("#c3b9f2", "#6250d6", "#241a66"),  # production potential; its lightest step stays clear of NO_DATA
+    "amber": ("#fdf0cc", "#eda100", "#6b4a00"),  # remoteness
+    # the cold factor: no hue, from grey (no factor) to white (the full factor), colder whiter as snow;
+    # drawn on SEA_BACKGROUND so that the white cells stand out
+    "snow": ("#8f8e89", "#cfcec9", "#ffffff"),
 }
+SEA_BACKGROUND = "#d4dde7"  # a pale slate behind the cells, for a ramp that ends in white
+LAND_BACKGROUND = "#e6dbc0"  # a pale sand for the land under the sea plants on such a ramp, apart from its greys
 # The levelised cost of ammonia: matplotlib's viridis, reversed so that yellow is the cheapest
 # (perceptually uniform, readable with colour-vision deficiency, and with no grey in it)
 LCOA_COLOURMAP = "viridis_r"
 SEQUENTIAL = RAMPS["blue"]
 DIVERGING = ("#0d366b", "#256abf", "#6da7ec", "#b7d3f6", "#f0efec", "#f6c7c3", "#ec8a84", "#d4413f", "#8e1f1d")
 SERIES = ("#2a78d6", "#eb6834", "#1baf7a", "#eda100", "#e87ba4")  # categorical slots 1-5, in this order
-FACTOR_COLOURS = {"base": "#b5b4ae", "construction": SERIES[1], "water": SERIES[0], "finance": SERIES[2],
+FACTOR_COLOURS = {"base": "#b5b4ae", "site_factor": SERIES[1], "water_delivery": SERIES[0], "cost_of_capital": SERIES[2],
                   "interaction": SERIES[3]}
+# The parts' keys before 2 December 2026 (construction, water, finance), kept as aliases for green-serval-paper's
+# scripts/make_figures.py until it takes the new ones
+FACTOR_ALIASES = {"construction": "site_factor", "water": "water_delivery", "finance": "cost_of_capital"}
+FACTOR_COLOURS.update({old: FACTOR_COLOURS[new] for old, new in FACTOR_ALIASES.items()})
 # Ordered steps of a slate ramp (sea depth), each darker than the grey of land cells
 DEPTH_COLOURS = ("#a3b3c6", "#6f86a1", "#25364d")
 INK, MUTED, GRID, NO_DATA, ABOVE = "#0b0b0b", "#52514e", "#d9d8d4", "#e4e3df", "#9b9a95"
@@ -940,7 +988,7 @@ def plot_maps(frames: Mapping[str, pd.DataFrame], column: str, *, title: str, la
               limits: tuple[float, float] | None = None, ramp: Sequence[str] | str = SEQUENTIAL, above: str = "",
               categories: Mapping[str, str] | None = None, background: pd.DataFrame | None = None,
               background_label: str = "", notes: Mapping[str, str] | None = None, note: str = "",
-              width: float = 10.0):
+              width: float = 10.0, facecolor: str | None = None, background_colour: str = NO_DATA):
     """Maps of one column of several surfaces, one panel each, on one colour scale; returns the figure.
 
     frames: panel title -> surface ("" for a panel without a title). scale: "linear" for levels, on
@@ -955,6 +1003,9 @@ def plot_maps(frames: Mapping[str, pd.DataFrame], column: str, *, title: str, la
     background: cells drawn in grey under each panel, such as the land cells under a map of sea
     plants, with background_label in the key. notes: text for a box in the lower left corner of a
     panel (panel title -> text). note: a line under the maps, above the key, such as SITE_NOTES.
+    facecolor: the colour behind the cells (white by default), such as SEA_BACKGROUND under a ramp
+    that ends in white. background_colour: the colour of the background cells (NO_DATA by default;
+    LAND_BACKGROUND on a ramp of greys).
     """
     import matplotlib.pyplot as plt
     from matplotlib.colors import BoundaryNorm, ListedColormap
@@ -986,10 +1037,12 @@ def plot_maps(frames: Mapping[str, pd.DataFrame], column: str, *, title: str, la
         x, y, cells = cell_grid(frame, "_code" if categories is not None else column)
         if background is not None:
             _, _, grey = cell_grid(background.assign(_drawn=1.0), "_drawn")
-            ax.pcolormesh(x, y, grey, cmap=ListedColormap([NO_DATA]), shading="flat", rasterized=True, zorder=1)
+            ax.pcolormesh(x, y, grey, cmap=ListedColormap([background_colour]), shading="flat", rasterized=True, zorder=1)
             grey_shown = grey_shown or bool((np.isfinite(grey) & ~np.isfinite(cells)).any())
         mesh = ax.pcolormesh(x, y, cells, cmap=cmap, norm=norm, shading="flat", rasterized=True, zorder=1)
         _map_axes(ax, extent)
+        if facecolor:
+            ax.set_facecolor(facecolor)
         if name:
             ax.set_title(name, loc="left", color=INK, fontsize=10)
         if notes and notes.get(name):
@@ -1003,7 +1056,7 @@ def plot_maps(frames: Mapping[str, pd.DataFrame], column: str, *, title: str, la
     if categories is None and above and bool((values > norm.vmax).any()):
         handles.append(Patch(facecolor=ABOVE, label=above))
     if grey_shown and background_label:
-        handles.append(Patch(facecolor=NO_DATA, label=background_label))
+        handles.append(Patch(facecolor=background_colour, label=background_label))
     if categories is None:
         bar = fig.colorbar(mesh, ax=axes, extend=extend, shrink=0.95 if len(axes) == 1 else 0.6)
         bar.set_label(label, color=INK)
@@ -1241,8 +1294,13 @@ FINANCE_REGION_NAMES = {
     "UK": "United Kingdom", "USA": "United States", "WEU": "Western Europe",
 }
 # The parts of a cell's LCOA in a campaign's cases, in the order they stack (cost_factors)
-FACTOR_NAMES = {"base": "Base case", "construction": "Construction (site costs)", "water": "Water (site costs)",
-                "finance": "Finance", "interaction": "Site costs and finance together"}
+# The parts of the cost that the cases add to the base case (cost_factors). The site costs of the site case are the
+# site factor (remoteness, cold and slope, which multiply the capital cost of every technology, equipment and
+# installation alike, and so its fixed O&M) and water delivery (the pipeline from the nearest source, raised by the
+# same factors and annualised at the cell's cost of capital); the finance case adds the cost of capital; the
+# site+finance case adds both and their interaction, the cost of capital applied to what the site factor raises
+FACTOR_NAMES = {"base": "Base case", "site_factor": "Site factor (remoteness, cold and slope)", "water_delivery": "Water delivery",
+                "cost_of_capital": "Cost of capital", "interaction": "Site costs and cost of capital together"}
 
 
 # Areas of inputs/cells/cell_countries.csv that the UN's M49 table does not list, given the
@@ -1269,11 +1327,11 @@ def cost_factors(base: pd.DataFrame, site: pd.DataFrame, finance: pd.DataFrame, 
     """What each location factor adds to the LCOA of each cell (EUR/t), from the four cases of a
     campaign: no location factors (base), site costs (site), finance (finance) and both (both).
 
-    Columns, in FACTOR_NAMES order: base, the base case's LCOA; construction and water, the site
-    case's plant cost (lcoa_plant_eur_per_t, which leaves out water) and water cost less the base
-    case's; finance, the finance case's LCOA less the base case's; interaction, the rest of the case
-    with both, which the two give together, since its cost of capital applies to the raised capital
-    cost. They add up to the LCOA of each case. Also the smallest production potential of the four
+    Columns, in FACTOR_NAMES order: base, the base case's LCOA; site_factor and water_delivery, the
+    site case's plant cost (lcoa_plant_eur_per_t, which leaves out water) and water cost less the
+    base case's; cost_of_capital, the finance case's LCOA less the base case's; interaction, the rest
+    of the case with both, which the two give together, since its cost of capital applies to the
+    raised capital cost. The keys before 2 December 2026 (FACTOR_ALIASES) are copies. They add up to the LCOA of each case. Also the smallest production potential of the four
     cases (potential_mt_per_year) and each cell's regions (cell_regions).
     """
     key = ["latitude", "longitude"]
@@ -1285,10 +1343,12 @@ def cost_factors(base: pd.DataFrame, site: pd.DataFrame, finance: pd.DataFrame, 
         cells = picked if cells is None else cells.merge(picked, on=key)
     table = cells[key].copy()
     table["base"] = cells["lcoa_eur_per_t_base"]
-    table["construction"] = cells["lcoa_plant_eur_per_t_site"] - cells["lcoa_plant_eur_per_t_base"]
-    table["water"] = cells["water_cost_eur_per_t_site"] - cells["water_cost_eur_per_t_base"]
-    table["finance"] = cells["lcoa_eur_per_t_finance"] - cells["lcoa_eur_per_t_base"]
-    table["interaction"] = cells["lcoa_eur_per_t_both"] - table[["base", "construction", "water", "finance"]].sum(axis=1)
+    table["site_factor"] = cells["lcoa_plant_eur_per_t_site"] - cells["lcoa_plant_eur_per_t_base"]
+    table["water_delivery"] = cells["water_cost_eur_per_t_site"] - cells["water_cost_eur_per_t_base"]
+    table["cost_of_capital"] = cells["lcoa_eur_per_t_finance"] - cells["lcoa_eur_per_t_base"]
+    table["interaction"] = cells["lcoa_eur_per_t_both"] - table[["base", "site_factor", "water_delivery", "cost_of_capital"]].sum(axis=1)
+    for old, new in FACTOR_ALIASES.items():
+        table[old] = table[new]
     table["potential_mt_per_year"] = cells[[f"{CAPACITY_COLUMN}_{name}" for name in cases]].min(axis=1) / 1e6
     return table.merge(cell_regions(), on=key, how="left")
 
@@ -1299,7 +1359,7 @@ def _stack(ax, position: float, parts: Mapping[str, float], *, horizontal: bool,
     up = down = 0.0
     for factor, value in parts.items():
         start = up if value >= 0 else down
-        style = {"color": FACTOR_COLOURS[factor], "edgecolor": "white", "linewidth": 1.0}
+        style = {"color": FACTOR_COLOURS[FACTOR_ALIASES.get(factor, factor)], "edgecolor": "white", "linewidth": 1.0}
         if horizontal:
             ax.barh(position, value, left=start, height=width, **style)
         else:
@@ -1312,7 +1372,8 @@ def _factor_key(ax, factors: Sequence[str], **extra) -> None:
     """A key of the factors drawn, the top of the stack first, and any extra handles."""
     from matplotlib.patches import Patch
 
-    handles = [Patch(facecolor=FACTOR_COLOURS[factor], label=FACTOR_NAMES[factor]) for factor in reversed(factors)]
+    handles = [Patch(facecolor=FACTOR_COLOURS[FACTOR_ALIASES.get(factor, factor)], label=FACTOR_NAMES[FACTOR_ALIASES.get(factor, factor)])
+               for factor in reversed(factors)]
     ax.legend(handles=handles + list(extra.get("handles", [])), frameon=False, fontsize=9,
               loc=extra.get("loc", "upper left"), bbox_to_anchor=extra.get("bbox_to_anchor"))
 
@@ -1345,9 +1406,9 @@ def plot_build_factors(surface: pd.DataFrame, site_costs: pd.DataFrame, *, title
 
     fig, (ax, low) = plt.subplots(2, 1, figsize=(10.0, 7.0), sharex=True, height_ratios=(3.0, 1.2), layout="constrained")
     values = rule.remote_multiplier(hours * 60.0)
-    ax.plot(hours, values, color=INK, linewidth=2, label="Factor on equipment and installation")
+    ax.plot(hours, values, color=INK, linewidth=2, label="Remoteness factor")
     ax.plot(hours, values * rule.COLD_MULTIPLIER, color=INK, linewidth=2, linestyle="--",
-            label="Factor on equipment and installation, with the full cold factor")
+            label="Remoteness factor with the full cold factor")
     cross = ax.scatter([calibration_hours], [rule.REMOTE_AT_ANCHOR], marker="x", s=36, color=INK, linewidths=1.5,
                        zorder=5)
     ax.scatter(ghd["travel_min_city_20k"].clip(lower=floor * 60) / 60, ghd["installation_om_cost_factor"], marker="o", s=22,
@@ -1363,7 +1424,7 @@ def plot_build_factors(surface: pd.DataFrame, site_costs: pd.DataFrame, *, title
     ax.text(remotest_site, top, " remotest Australian site", rotation=90, va="top", ha="right", fontsize=8, color=MUTED)
     ax.text(calibration_hours, top, " calibration point", rotation=90, va="top", ha="right", fontsize=8, color=MUTED)
     ax.set_xscale("log")
-    ax.set_ylabel("Factor on the capital cost (-)", color=INK)
+    ax.set_ylabel("Factor (-)", color=INK)
     ax.set_title(title, loc="left", color=INK, fontsize=12)
     ax.grid(color=GRID, linewidth=0.5)
     handles, labels = ax.get_legend_handles_labels()
