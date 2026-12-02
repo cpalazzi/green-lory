@@ -232,12 +232,24 @@ Two construction factors were simplified on 1 December for the papers' high-leve
   and the other runs with one rate keep 5 %. At four test cells of `all`: Saudi Arabia (5.3 %,
   551 km from water) 12.92 to 13.23 USD2020/m3, Sudan (26.3 %, 638 km) 26.78 to 94.05.
 
-The coldest hours come from one job on ARC that reads the cutout's temperature
-(`python -m model.weather_profiles min-temperature`, `arc/jobs/11_weather_profiles.sh`), into
-`inputs/site_costs/cell_min_temperature.csv`. The site-cost tables are then rebuilt in place
-(`inputs/site_costs/site_costs_center_20pct_slope20.csv` and `site_costs_sea_20pct.csv`). In a
-trial with the cold bands, only the equipment and cold multipliers and, on land, the water price
-(whose pipeline takes both) changed: equipment equalled installation in every cell.
+The coldest hours come from one job on ARC that read the cutout's temperature on 1 December
+(`python -m model.weather_profiles min-temperature`, `arc/jobs/11_weather_profiles.sh`; job
+9575280, 35 minutes), into `inputs/site_costs/cell_min_temperature.csv` (`c5df26ac4f90...`).
+The two ends are Corpus Christi's coldest hour, +0.64 C, and Yamal's, -39.20 C; Denmark's is
+-5.1 C (factor 1.036), Helsinki's -20.9 C (1.135), Winnipeg's -39.6 C (1.25). The site-cost
+tables are rebuilt in place: `inputs/site_costs/site_costs_center_20pct_slope20.csv`
+(`cdd4b24affd6...`) and `site_costs_sea_20pct.csv` (`1bae92dcc76b...`). Against the tables of
+November only the equipment and cold multipliers change and, on land, the water price, whose
+pipeline takes both (median +0.27 USD2020/m3 over the 11,242 cells that pipe their water), and
+both gain `min_temperature_c`; equipment equals installation in every cell, and the flat table at
+sea is unchanged. On land 7,055 cells take no cold factor, 7,592 part of it and 3,392 all of it
+(4,393 had the step); at sea 284 take all of it (7,630 had the step).
+
+With the designs held fixed, the cold factor alone hardly moves the lowest-cost supply: the
+lowest-cost 2,000 Mt/yr costs 296.1 EUR/t in `site` (296.5 with the step) and 326.8 in `all`
+(325.5). It moves the potential below 400 EUR/t, from 227.7 to 218.1 Gt/yr in `site` and from 58.9
+to 52.3 in `all`, as the cold interiors of North America and Asia pay more and the Nordic coasts
+and the Andes less.
 
 The factors change the designs of `site` and `all`, so those runs are solved again under their
 ids, as the reruns of 13 November were: `site`, and `all` with each series of rates (`hatton`,
@@ -254,8 +266,11 @@ alone and construction alone are then derived again. `base` and `finance` stand.
    be exported again; the networks of those cases wait for them (Carlo, 1 December: worth the
    rerun). `base`, `base` at 20 % and `finance` stand. The new runs price their water pipeline
    at each cell's rate, so the exports carry it as green-serval-paper's figures do. In the finance
-   cases the network's own assets are to take country rates too (Carlo, 1 December), by a simple
-   rule for assets that cross borders, decided in green-porpoise.
+   cases the network's own assets are to take country rates too (Carlo, 1 December): a port's
+   tanks the rate of the port's country, a pipeline that of its supplier's country, also when it
+   runs to a port in another country (the simplest rule for the code), each the country's rate
+   for PV and onshore wind; in the uniform cases the case's 5 %, as the plants. For a session in
+   green-porpoise.
 2. **green-serval-paper**: the finance `\todo`s were resolved there on 1 December. Its figures
    wait for the runs of the site factors of 1 December (`scripts/make_figures.py`).
 3. **Development notes elsewhere**: from 27 November they are tracked in Carlo's own repositories
