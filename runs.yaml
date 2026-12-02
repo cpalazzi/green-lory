@@ -307,7 +307,7 @@ runs:
     water_eur2020_per_m3: 2.0  # the source price; each cell adds its pipeline
     cost_scope: site_costs_wacc5_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_center_20pct_slope20.csv
-    site_costs_csv_sha256: df2641a7a3f0d860ffb6ea2b1a567236fedec64949d971d5c00a4b0213fc024e
+    site_costs_csv_sha256: cdd4b24affd6c654808fe5b5862abafa9acf99c1e5463428a6d4ede43a21bc27
     land_share: 0.20
     land_table: land_center_slope20_20261008_v2/max_capacities_center_20pct_slope20.csv
     land_table_sha256: 0495b732e75c3784a9219327243ce212db41ee465dffaa1c22dce9ffa65ec7eb
@@ -367,7 +367,7 @@ runs:
     water_eur2020_per_m3: 2.0  # the source price; each cell adds its pipeline
     cost_scope: site_costs_ameli_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_center_20pct_slope20.csv
-    site_costs_csv_sha256: df2641a7a3f0d860ffb6ea2b1a567236fedec64949d971d5c00a4b0213fc024e
+    site_costs_csv_sha256: cdd4b24affd6c654808fe5b5862abafa9acf99c1e5463428a6d4ede43a21bc27
     land_share: 0.20
     land_table: land_center_slope20_20261008_v2/max_capacities_center_20pct_slope20.csv
     land_table_sha256: 0495b732e75c3784a9219327243ce212db41ee465dffaa1c22dce9ffa65ec7eb
@@ -426,7 +426,7 @@ runs:
     water_eur2020_per_m3: 2.0  # the source price: desalinated at the site, no pipeline
     cost_scope: site_costs_wacc5_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_sea_20pct.csv
-    site_costs_csv_sha256: 5a62eb4d980bc3485a43011a906ebd47b13ed7b86c6ac1091d064dcaba709907
+    site_costs_csv_sha256: 1bae92dcc76bc079bb7218bfa61cc3df326ab08b2b7f6ff46afa938c09b75cb4
     land_share: 0.20
     land_table: land_sea_20261105_v2/max_capacities_sea_20pct.csv
     land_table_sha256: 56b38c9f0fdc90621f213e374be9d128af832ac62f36b807bae1d475af15c2fc
@@ -487,7 +487,7 @@ runs:
     water_eur2020_per_m3: 2.0  # the source price: desalinated at the site, no pipeline
     cost_scope: site_costs_ameli_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_sea_20pct.csv
-    site_costs_csv_sha256: 5a62eb4d980bc3485a43011a906ebd47b13ed7b86c6ac1091d064dcaba709907
+    site_costs_csv_sha256: 1bae92dcc76bc079bb7218bfa61cc3df326ab08b2b7f6ff46afa938c09b75cb4
     land_share: 0.20
     land_table: land_sea_20261105_v2/max_capacities_sea_20pct.csv
     land_table_sha256: 56b38c9f0fdc90621f213e374be9d128af832ac62f36b807bae1d475af15c2fc
@@ -724,7 +724,7 @@ runs:
     water_eur2020_per_m3: 2.0  # the source price; each cell adds its pipeline
     cost_scope: site_costs_ameli_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_center_20pct_slope20.csv
-    site_costs_csv_sha256: df2641a7a3f0d860ffb6ea2b1a567236fedec64949d971d5c00a4b0213fc024e
+    site_costs_csv_sha256: cdd4b24affd6c654808fe5b5862abafa9acf99c1e5463428a6d4ede43a21bc27
     land_share: 0.20
     land_table: land_center_slope20_20261008_v2/max_capacities_center_20pct_slope20.csv
     land_table_sha256: 0495b732e75c3784a9219327243ce212db41ee465dffaa1c22dce9ffa65ec7eb
@@ -784,7 +784,7 @@ runs:
     water_eur2020_per_m3: 2.0  # the source price: desalinated at the site, no pipeline
     cost_scope: site_costs_ameli_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_sea_20pct.csv
-    site_costs_csv_sha256: 5a62eb4d980bc3485a43011a906ebd47b13ed7b86c6ac1091d064dcaba709907
+    site_costs_csv_sha256: 1bae92dcc76bc079bb7218bfa61cc3df326ab08b2b7f6ff46afa938c09b75cb4
     land_share: 0.20
     land_table: land_sea_20261105_v2/max_capacities_sea_20pct.csv
     land_table_sha256: 56b38c9f0fdc90621f213e374be9d128af832ac62f36b807bae1d475af15c2fc
@@ -907,7 +907,7 @@ runs:
     water_eur2020_per_m3: 2.0  # the source price; each cell adds its pipeline
     cost_scope: site_costs_hatton_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_center_20pct_slope20.csv
-    site_costs_csv_sha256: df2641a7a3f0d860ffb6ea2b1a567236fedec64949d971d5c00a4b0213fc024e
+    site_costs_csv_sha256: cdd4b24affd6c654808fe5b5862abafa9acf99c1e5463428a6d4ede43a21bc27
     land_share: 0.20
     land_table: land_center_slope20_20261008_v2/max_capacities_center_20pct_slope20.csv
     land_table_sha256: 0495b732e75c3784a9219327243ce212db41ee465dffaa1c22dce9ffa65ec7eb
@@ -968,7 +968,7 @@ runs:
     water_eur2020_per_m3: 2.0  # the source price: desalinated at the site, no pipeline
     cost_scope: site_costs_hatton_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_sea_20pct.csv
-    site_costs_csv_sha256: 5a62eb4d980bc3485a43011a906ebd47b13ed7b86c6ac1091d064dcaba709907
+    site_costs_csv_sha256: 1bae92dcc76bc079bb7218bfa61cc3df326ab08b2b7f6ff46afa938c09b75cb4
     land_share: 0.20
     land_table: land_sea_20261105_v2/max_capacities_sea_20pct.csv
     land_table_sha256: 56b38c9f0fdc90621f213e374be9d128af832ac62f36b807bae1d475af15c2fc

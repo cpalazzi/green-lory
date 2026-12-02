@@ -1,7 +1,7 @@
 {
   "written_by": "python -m model.site_costs",
   "rows": 18039,
-  "sha256": "df2641a7a3f0d860ffb6ea2b1a567236fedec64949d971d5c00a4b0213fc024e",
+  "sha256": "cdd4b24affd6c654808fe5b5862abafa9acf99c1e5463428a6d4ede43a21bc27",
   "currency": "USD2020",
   "inputs": {
     "land_table": {
@@ -20,14 +20,14 @@
       "path": "/Users/carlopalazzi/programming/pypsa_models/green-lory/inputs/site_costs/port_travel_times.csv",
       "sha256": "31b9544f90fd478f9bd89e8f34066a721312b15c197ba4c02614ddbe149676ff"
     },
-    "cell_elevation": {
-      "path": "/Users/carlopalazzi/programming/pypsa_models/green-lory/inputs/site_costs/cell_elevation.csv",
-      "sha256": "18ea501d9f6b3770d5325066f578328ec868bf4ae62e1d4b59fd5b6a2df629e0"
+    "cell_min_temperature": {
+      "path": "/Users/carlopalazzi/programming/pypsa_models/green-lory/inputs/site_costs/cell_min_temperature.csv",
+      "sha256": "c5df26ac4f90fdf7ae882a86d3558dbd675de789ea4627f1d814f574e65226b5"
     }
   },
   "parameters_yaml": {
     "path": "inputs/parameters.yaml",
-    "sha256": "9b5859970539b24966446772a5054c621dac913009e31db624a2cf428ca6f416"
+    "sha256": "1115a87a09ba8ae3091d8abc7b0c923a632ce73397102c89a5688f8ccc3b7240"
   },
   "parameters": {
     "land_cells_beyond_the_geography": 1788,
@@ -35,15 +35,22 @@
     "remote_factor": {
       "city_size": "20k",
       "anchor_days": 0.85,
-      "build_at_anchor": 2.0,
-      "equipment_at_anchor": 1.6,
+      "at_anchor": 2.0,
       "sea_speed_km_per_h": 20.0,
       "sea_leg_included_km": 175.0
     },
     "cold": {
       "multiplier": 1.25,
-      "min_abs_latitude_deg": 60.0,
-      "min_elevation_m": 3000.0
+      "no_premium_cell": [
+        28.0,
+        -97.0
+      ],
+      "full_premium_cell": [
+        71.0,
+        72.0
+      ],
+      "no_premium_min_temperature_c": 0.64,
+      "full_premium_min_temperature_c": -39.2
     },
     "land_competition_fraction": 0.2,
     "slope_class_factors": {

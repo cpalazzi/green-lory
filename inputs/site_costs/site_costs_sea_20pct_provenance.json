@@ -2,8 +2,8 @@
   "written_by": "python -m model.sea_cells",
   "rows": 40197,
   "outputs": {
-    "max_capacities_sea_20pct.csv": "56b38c9f0fdc90621f213e374be9d128af832ac62f36b807bae1d475af15c2fc",
-    "site_costs_sea_20pct.csv": "5a62eb4d980bc3485a43011a906ebd47b13ed7b86c6ac1091d064dcaba709907",
+    "max_capacities_sea_20pct.csv": "c6e810f5a1e50e81e33afad29b4a4b4ef8ba8aef45116e2d4b5d8cf22ae81a29",
+    "site_costs_sea_20pct.csv": "1bae92dcc76bc079bb7218bfa61cc3df326ab08b2b7f6ff46afa938c09b75cb4",
     "locations_sea_20261105.csv": "e4f9197c8e3c2461b9041fbe84116c1c070edcccdce50b4888b61f6d2e7b8a67",
     "site_costs_sea_flat_20pct.csv": "30ea97bf6558a3f667399e5e78638bf5cdccc2a86dcf7f963bc69b6b522dd684"
   },
@@ -24,6 +24,10 @@
       "path": "/Users/carlopalazzi/programming/pypsa_models/green-lory/inputs/site_costs/cell_elevation.csv",
       "sha256": "18ea501d9f6b3770d5325066f578328ec868bf4ae62e1d4b59fd5b6a2df629e0"
     },
+    "cell_min_temperature": {
+      "path": "/Users/carlopalazzi/programming/pypsa_models/green-lory/inputs/site_costs/cell_min_temperature.csv",
+      "sha256": "c5df26ac4f90fdf7ae882a86d3558dbd675de789ea4627f1d814f574e65226b5"
+    },
     "sea_zones": {
       "path": "/Users/carlopalazzi/programming/pypsa_models/green-lory/inputs/site_costs/sea_zones.csv",
       "sha256": "bd2819f27f8d0f24bebb3be7daee53266e24967d941f61a65736e7c5234c879e"
@@ -31,10 +35,14 @@
     "port_travel_times": {
       "path": "/Users/carlopalazzi/programming/pypsa_models/green-lory/inputs/site_costs/port_travel_times.csv",
       "sha256": "31b9544f90fd478f9bd89e8f34066a721312b15c197ba4c02614ddbe149676ff"
+    },
+    "protected_areas": {
+      "path": "/Users/carlopalazzi/programming/pypsa_models/green-lory/inputs/site_costs/protected_areas.csv",
+      "sha256": "902a436dcfc4158bd4460b423cb9d7d01d30917ad23b55f810444fbbfd43cb1c"
     }
   },
   "parameters_yaml": {
     "path": "inputs/parameters.yaml",
-    "sha256": "fb0b4f0b2fc4358fb44c37de83d9995ac602c2cfd5da3b02965992114f76f97a"
+    "sha256": "1115a87a09ba8ae3091d8abc7b0c923a632ce73397102c89a5688f8ccc3b7240"
   }
 }
