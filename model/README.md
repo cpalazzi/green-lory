@@ -50,7 +50,7 @@ modelling choices in `../MODEL_CHOICES.md`.
 
 ## Site costs: the cost mechanisms
 
-Runs with site costs (the campaign's `site` and `all`) read a site-cost table built for their land
+Runs with site costs (the campaign's `site` and `site+finance`) read a site-cost table built for their land
 table (`green-lory site-costs --land <table> --output <csv>`, `site_costs.py`); flat runs (`base`,
 `base_4h`) have none and use the YAML's uniform water price. Each technology's overnight cost is
 `tech_cost_per_mw` x equipment multiplier + `build_cost_per_mw` x build multiplier, annualised

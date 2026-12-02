@@ -123,8 +123,9 @@ paper: `base` (`gl_dea2050_wacc5_bflat_wflat_land20oct_fixed`: uniform 5 % WACC,
 uniform water), `site` (`..._wacc5_bspat_wspat_...`: the site-cost table's build costs and water),
 `finance` (`..._hatton_bflat_wflat_...`: Luke Hatton's rates by country and technology, from 26
 November 2026; Ameli et al.'s reduced WACC, `..._amelired_...`, from 11 to 26 November 2026, and
-their low-carbon WACC, `..._amelilc_...`, before that, are now sensitivities) and `all`
-(`..._hatton_bspat_wspat_...`: both), each with a sea run (`_offshore`); no case pays a land rent
+their low-carbon WACC, `..._amelilc_...`, before that, are now sensitivities) and `site+finance`
+(`..._hatton_bspat_wspat_...`: both; called `all` until 2 December 2026, the name the dated
+records keep), each with a sea run (`_offshore`); no case pays a land rent
 (a sensitivity, after the solve); `base_4h` is the
 four-hour variant of `base`. From 11 November 2026 the land runs of the four cases are the derived `..._land100oct_...`
 variants (all the land that the land rules leave), with the `..._land20oct_...` runs as the 20 %

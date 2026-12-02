@@ -218,8 +218,9 @@ runs:
 # solve, capacity from the scaled reference design and, from November 2026, the one-degree
 # profiles from the ERA5 2019 cutout (base_4h, not rerun, keeps Salmon's profiles with the land
 # correction). Each run has a sea run (_offshore): the same plant at sea (model/sea_cells.py).
-# The cases are named base, site, finance and all, as in the green-serval paper (C2, S1, F and S2
-# in the notes and CAMPAIGN_PLAN.md before 10 November 2026; base_4h was C1).
+# The cases are named base, site, finance and site+finance, as in the green-serval paper (C2, S1, F
+# and S2 in the notes and CAMPAIGN_PLAN.md before 10 November 2026, site+finance called all until 2
+# December 2026, as the job tokens camp-all still do; base_4h was C1).
 
   gl_dea2050_wacc5_bflat_wflat_land20oct_fixed:
     role: campaign base (hourly)
@@ -348,10 +349,10 @@ runs:
     weather_dir: data/weather_data/era5_2019_1deg
 
   gl_dea2050_amelilc_bspat_wspat_land20oct_fixed:
-    role: low-carbon WACC sensitivity of campaign all (site costs and finance)
+    role: low-carbon WACC sensitivity of campaign site+finance (site costs and finance)
     runner: green_lory
     description: >-
-      Campaign all (site costs and finance, hourly): the build costs and water of site with the interest rates of finance
+      Campaign site+finance (site costs and finance, hourly): the build costs and water of site with the interest rates of finance
       (Ameli et al.'s 2021 low-carbon WACC by country)
     results_class: 50_campaign
     job_token: camp-all
@@ -469,10 +470,10 @@ runs:
       Global stage over the 40,197 sea cells (land_sea_20261105_v2/locations_sea_20261105.csv).
 
   gl_dea2050_amelilc_bspat_wspat_land20oct_fixed_offshore:
-    role: low-carbon WACC sensitivity of campaign all at sea
+    role: low-carbon WACC sensitivity of campaign site+finance at sea
     runner: green_lory
     description: >-
-      The plant of all at sea: the location factors of site at sea with the interest rates of finance at sea
+      The plant of site+finance at sea: the location factors of site at sea with the interest rates of finance at sea
     results_class: 50_campaign
     job_token: camp-all-sea
     tech_yaml: inputs/tech/tech_config_ammonia_plant_2050_dea_colocated.yaml
@@ -534,13 +535,13 @@ runs:
       The capacities of finance x 5; LCOA and designs are the parent's.
 
   gl_dea2050_amelilc_bspat_wspat_land100oct_fixed:
-    role: low-carbon WACC sensitivity of campaign all, all the land that remains
+    role: low-carbon WACC sensitivity of campaign site+finance, all the land that remains
     runner: derived
     derived_from: gl_dea2050_amelilc_bspat_wspat_land20oct_fixed
     land_share: 1.0
     land_table: land_center_slope20_20261008_v2/max_capacities_center_100pct_slope20.csv
     notes: >-
-      The capacities of all x 5; LCOA and designs are the parent's.
+      The capacities of site+finance x 5; LCOA and designs are the parent's.
 
 # The campaign's sea runs on all of each cell's sea outside protected areas (100 % share), the
 # base at sea of the green-serval paper from 11 November 2026, with 20 % of that sea as the
@@ -582,16 +583,16 @@ runs:
       designs are the parent's.
 
   gl_dea2050_amelilc_bspat_wspat_land100oct_fixed_offshore_mpa:
-    role: low-carbon WACC sensitivity of campaign all at sea, all the sea outside protected areas
+    role: low-carbon WACC sensitivity of campaign site+finance at sea, all the sea outside protected areas
     runner: derived
     derived_from: gl_dea2050_amelilc_bspat_wspat_land20oct_fixed_offshore
     land_share: 1.0
     protected_areas: inputs/site_costs/protected_areas.csv
     notes: >-
-      The capacities of all at sea x 5 x the unprotected share of each cell's sea; LCOA and
+      The capacities of site+finance at sea x 5 x the unprotected share of each cell's sea; LCOA and
       designs are the parent's.
 
-  # The 20 % sensitivity at sea, for the networks of base and all at 20 %: the parents' capacities
+  # The 20 % sensitivity at sea, for the networks of base and site+finance at 20 %: the parents' capacities
   # x the unprotected share of each cell's water (`derive --multiplier 1 --protected-areas ...`)
   gl_dea2050_wacc5_bflat_wflat_land20oct_fixed_offshore_mpa:
     role: campaign base at sea, 20 % of the sea outside protected areas (share sensitivity)
@@ -604,13 +605,13 @@ runs:
       are the parent's.
 
   gl_dea2050_amelilc_bspat_wspat_land20oct_fixed_offshore_mpa:
-    role: low-carbon WACC sensitivity of campaign all at sea, 20 % of the sea outside protected areas (share sensitivity)
+    role: low-carbon WACC sensitivity of campaign site+finance at sea, 20 % of the sea outside protected areas (share sensitivity)
     runner: derived
     derived_from: gl_dea2050_amelilc_bspat_wspat_land20oct_fixed_offshore
     land_share: 0.2
     protected_areas: inputs/site_costs/protected_areas.csv
     notes: >-
-      The capacities of all at sea x the unprotected share of each cell's sea; LCOA and designs
+      The capacities of site+finance at sea x the unprotected share of each cell's sea; LCOA and designs
       are the parent's.
 
 # Water alone and construction alone, the cost cases of the green-serval paper that add one kind
@@ -663,7 +664,7 @@ runs:
       The sea plants of site with the water cost of base at sea, which equals site's.
 
 
-# The campaign's finance and all with Ameli et al.'s (2021) reduced WACC by country, the series of
+# The campaign's finance and site+finance with Ameli et al.'s (2021) reduced WACC by country, the series of
 # Verschuur et al. (2024), the finance case from 11 to 26 November 2026, chosen so that it compares
 # with that literature. From 26 November 2026 the finance case takes Luke Hatton's rates by country
 # and technology (the ..._hatton_... runs below), and both of Ameli et al.'s series, these reduced
@@ -705,10 +706,10 @@ runs:
     weather_dir: data/weather_data/era5_2019_1deg
 
   gl_dea2050_amelired_bspat_wspat_land20oct_fixed:
-    role: reduced-WACC sensitivity of campaign all (site costs and finance)
+    role: reduced-WACC sensitivity of campaign site+finance (site costs and finance)
     runner: green_lory
     description: >-
-      Campaign all (site costs and finance, hourly): the build costs and water of site with the
+      Campaign site+finance (site costs and finance, hourly): the build costs and water of site with the
       interest rates of finance (Ameli et al.'s 2021 reduced WACC by country)
     results_class: 50_campaign
     job_token: camp-allred
@@ -765,10 +766,10 @@ runs:
       Global stage over the 40,197 sea cells (land_sea_20261105_v2/locations_sea_20261105.csv).
 
   gl_dea2050_amelired_bspat_wspat_land20oct_fixed_offshore:
-    role: reduced-WACC sensitivity of campaign all at sea
+    role: reduced-WACC sensitivity of campaign site+finance at sea
     runner: green_lory
     description: >-
-      The plant of all at sea: the location factors of site at sea with the interest rates of
+      The plant of site+finance at sea: the location factors of site at sea with the interest rates of
       finance at sea (Ameli et al.'s 2021 reduced WACC)
     results_class: 50_campaign
     job_token: camp-allred-sea
@@ -815,37 +816,37 @@ runs:
       designs are the parent's.
 
   gl_dea2050_amelired_bspat_wspat_land100oct_fixed:
-    role: reduced-WACC sensitivity of campaign all, all the land that remains
+    role: reduced-WACC sensitivity of campaign site+finance, all the land that remains
     runner: derived
     derived_from: gl_dea2050_amelired_bspat_wspat_land20oct_fixed
     land_share: 1.0
     land_table: land_center_slope20_20261008_v2/max_capacities_center_100pct_slope20.csv
     notes: >-
-      The capacities of all x 5; LCOA and designs are the parent's.
+      The capacities of site+finance x 5; LCOA and designs are the parent's.
 
   gl_dea2050_amelired_bspat_wspat_land100oct_fixed_offshore_mpa:
-    role: reduced-WACC sensitivity of campaign all at sea, all the sea outside protected areas
+    role: reduced-WACC sensitivity of campaign site+finance at sea, all the sea outside protected areas
     runner: derived
     derived_from: gl_dea2050_amelired_bspat_wspat_land20oct_fixed_offshore
     land_share: 1.0
     protected_areas: inputs/site_costs/protected_areas.csv
     notes: >-
-      The capacities of all at sea x 5 x the unprotected share of each cell's sea; LCOA and
+      The capacities of site+finance at sea x 5 x the unprotected share of each cell's sea; LCOA and
       designs are the parent's.
 
-  # The 20 % sensitivity at sea of all, for the network of all at 20 %, as for the low-carbon
+  # The 20 % sensitivity at sea of site+finance, for the network of site+finance at 20 %, as for the low-carbon
   # runs above (`derive --multiplier 1 --protected-areas ...`)
   gl_dea2050_amelired_bspat_wspat_land20oct_fixed_offshore_mpa:
-    role: reduced-WACC sensitivity of campaign all at sea, 20 % of the sea outside protected areas (share sensitivity)
+    role: reduced-WACC sensitivity of campaign site+finance at sea, 20 % of the sea outside protected areas (share sensitivity)
     runner: derived
     derived_from: gl_dea2050_amelired_bspat_wspat_land20oct_fixed_offshore
     land_share: 0.2
     protected_areas: inputs/site_costs/protected_areas.csv
     notes: >-
-      The capacities of all at sea x the unprotected share of each cell's sea; LCOA and designs
+      The capacities of site+finance at sea x the unprotected share of each cell's sea; LCOA and designs
       are the parent's.
 
-# The campaign's finance and all with Luke Hatton's (Imperial College) rates by country and
+# The campaign's finance and site+finance with Luke Hatton's (Imperial College) rates by country and
 # technology, the finance case from 26 November 2026; Ameli et al.'s two series above are
 # sensitivities. Rates: his draft of 26 November 2026 (data/CoC_LandCost_Extract_For_Carlo.csv),
 # from CCG's FinCoRE tool for 2026, nominal in US dollars and after tax, made real at the 2.33 %
@@ -888,10 +889,10 @@ runs:
     weather_dir: data/weather_data/era5_2019_1deg
 
   gl_dea2050_hatton_bspat_wspat_land20oct_fixed:
-    role: campaign all (site costs and finance)
+    role: campaign site+finance (site costs and finance)
     runner: green_lory
     description: >-
-      Campaign all (site costs and finance, hourly): the build costs and water of site with the
+      Campaign site+finance (site costs and finance, hourly): the build costs and water of site with the
       interest rates of finance (Luke Hatton's rates by country and technology)
     results_class: 50_campaign
     job_token: camp-allhat
@@ -949,10 +950,10 @@ runs:
       Global stage over the 40,197 sea cells (land_sea_20261105_v2/locations_sea_20261105.csv).
 
   gl_dea2050_hatton_bspat_wspat_land20oct_fixed_offshore:
-    role: campaign all at sea
+    role: campaign site+finance at sea
     runner: green_lory
     description: >-
-      The plant of all at sea: the location factors of site at sea with the interest rates of
+      The plant of site+finance at sea: the location factors of site at sea with the interest rates of
       finance at sea (Luke Hatton's rates by country and technology)
     results_class: 50_campaign
     job_token: camp-allhat-sea
@@ -999,34 +1000,34 @@ runs:
       designs are the parent's.
 
   gl_dea2050_hatton_bspat_wspat_land100oct_fixed:
-    role: campaign all, all the land that remains
+    role: campaign site+finance, all the land that remains
     runner: derived
     derived_from: gl_dea2050_hatton_bspat_wspat_land20oct_fixed
     land_share: 1.0
     land_table: land_center_slope20_20261008_v2/max_capacities_center_100pct_slope20.csv
     notes: >-
-      The capacities of all x 5; LCOA and designs are the parent's.
+      The capacities of site+finance x 5; LCOA and designs are the parent's.
 
   gl_dea2050_hatton_bspat_wspat_land100oct_fixed_offshore_mpa:
-    role: campaign all at sea, all the sea outside protected areas
+    role: campaign site+finance at sea, all the sea outside protected areas
     runner: derived
     derived_from: gl_dea2050_hatton_bspat_wspat_land20oct_fixed_offshore
     land_share: 1.0
     protected_areas: inputs/site_costs/protected_areas.csv
     notes: >-
-      The capacities of all at sea x 5 x the unprotected share of each cell's sea; LCOA and
+      The capacities of site+finance at sea x 5 x the unprotected share of each cell's sea; LCOA and
       designs are the parent's.
 
-  # The 20 % sensitivity at sea of all, for the network of all at 20 %, as for the other series
+  # The 20 % sensitivity at sea of site+finance, for the network of site+finance at 20 %, as for the other series
   # (`derive --multiplier 1 --protected-areas ...`)
   gl_dea2050_hatton_bspat_wspat_land20oct_fixed_offshore_mpa:
-    role: campaign all at sea, 20 % of the sea outside protected areas (share sensitivity)
+    role: campaign site+finance at sea, 20 % of the sea outside protected areas (share sensitivity)
     runner: derived
     derived_from: gl_dea2050_hatton_bspat_wspat_land20oct_fixed_offshore
     land_share: 0.2
     protected_areas: inputs/site_costs/protected_areas.csv
     notes: >-
-      The capacities of all at sea x the unprotected share of each cell's sea; LCOA and designs
+      The capacities of site+finance at sea x the unprotected share of each cell's sea; LCOA and designs
       are the parent's.
 
 # Green-porpoise shipping networks. Each one takes the supplier table of one entry above
@@ -1150,7 +1151,7 @@ networks:
     description: The land and sea plants of finance on all the land and sea the rules leave.
 
   gpo_gl_dea2050_amelilc_bspat_wspat_land100oct_fixed_sea_iso1000_1mt_corrected:
-    role: low-carbon WACC sensitivity of campaign all
+    role: low-carbon WACC sensitivity of campaign site+finance
     supplier_run: gl_dea2050_amelilc_bspat_wspat_land100oct_fixed
     sea_supplier_run: gl_dea2050_amelilc_bspat_wspat_land100oct_fixed_offshore_mpa
     equations: corrected
@@ -1170,16 +1171,16 @@ networks:
     description: The land and sea plants of base on 20 % of the land and sea the rules leave (share sensitivity).
 
   gpo_gl_dea2050_amelilc_bspat_wspat_land20oct_fixed_sea_iso1000_1mt_corrected:
-    role: low-carbon WACC sensitivity of campaign all, share sensitivity
+    role: low-carbon WACC sensitivity of campaign site+finance, share sensitivity
     supplier_run: gl_dea2050_amelilc_bspat_wspat_land20oct_fixed
     sea_supplier_run: gl_dea2050_amelilc_bspat_wspat_land20oct_fixed_offshore_mpa
     equations: corrected
     solver_time_limit_s: 19800
     solver_gap_target: 0.01
     accepted_gap: 0.01
-    description: The land and sea plants of all on 20 % of the land and sea the rules leave (share sensitivity).
+    description: The land and sea plants of site+finance on 20 % of the land and sea the rules leave (share sensitivity).
 
-  # The networks of finance and all with Ameli et al.'s (2021) reduced WACC, the campaign's
+  # The networks of finance and site+finance with Ameli et al.'s (2021) reduced WACC, the campaign's
   # finance case from 11 November 2026, on the same terms, from green-porpoise release
   # 20261111-legacy-gpo-v2.
 
@@ -1194,7 +1195,7 @@ networks:
     description: The land and sea plants of finance on all the land and sea the rules leave.
 
   gpo_gl_dea2050_amelired_bspat_wspat_land100oct_fixed_sea_iso1000_1mt_corrected:
-    role: reduced-WACC sensitivity of campaign all
+    role: reduced-WACC sensitivity of campaign site+finance
     supplier_run: gl_dea2050_amelired_bspat_wspat_land100oct_fixed
     sea_supplier_run: gl_dea2050_amelired_bspat_wspat_land100oct_fixed_offshore_mpa
     equations: corrected
@@ -1204,11 +1205,11 @@ networks:
     description: The land and sea plants of all on all the land and sea the rules leave.
 
   gpo_gl_dea2050_amelired_bspat_wspat_land20oct_fixed_sea_iso1000_1mt_corrected:
-    role: reduced-WACC sensitivity of campaign all, share sensitivity
+    role: reduced-WACC sensitivity of campaign site+finance, share sensitivity
     supplier_run: gl_dea2050_amelired_bspat_wspat_land20oct_fixed
     sea_supplier_run: gl_dea2050_amelired_bspat_wspat_land20oct_fixed_offshore_mpa
     equations: corrected
     solver_time_limit_s: 19800
     solver_gap_target: 0.01
     accepted_gap: 0.01
-    description: The land and sea plants of all on 20 % of the land and sea the rules leave (share sensitivity).
+    description: The land and sea plants of site+finance on 20 % of the land and sea the rules leave (share sensitivity).
