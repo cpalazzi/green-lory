@@ -64,8 +64,8 @@ its land table, its weather stack and `site_costs_sea_20pct.csv` (`model/sea_cel
    onshore costs. In deep water both are 3.
 4. Every other technology takes `plant_multiplier`: 1.72, 2 or 3 by class.
 5. The remote factor uses the nearest port's travel time plus the sea leg beyond 175 km. The cold
-   factor takes the cell's coldest hour at sea (`sea_min_temperature_c`). Water is desalinated at
-   the source price with no pipeline.
+   factor takes the cell's coldest hour at sea (`sea_min_temperature_c`). Sea water is desalinated
+   at the treated-water cost with no pipeline.
 
 ## The fit (a check)
 
@@ -92,9 +92,11 @@ October to 3 November 2026; it stopped at 4 hours, and the remotest site is 6.7 
 ## Water
 
 Sources are the sea, permanent lakes and reservoirs covering at least 10 % of a cell, and large
-rivers covering at least 1 % (GLWD classes 04-05, added on 9 October 2026). The source price is
-the technology YAML's baseline water price (2 EUR2020 per m3 in the campaign YAML), at sea, lake
-and river alike; inland it is a shadow price that protects freshwater.
+rivers covering at least 1 % (GLWD classes 04-05, added on 9 October 2026). The treated-water cost
+is the technology YAML's baseline water cost (2 EUR2020 per m3 in the campaign YAML), the cost of
+desalinated water, at sea, lake and river alike: fresh water could be treated at lower cost, and
+paying the desalination cost leaves it to other users (named on 2 December 2026, the source price
+before).
 The pipeline from the nearest source is costed with the Texas Water Development Board's Uniform
 Costing Model (2018 unit costs, rural soil) for one plant's 1.62 million m3 a year: the
 least-cost standard diameter is 305 mm (12 inches; 0.70 m/s), a booster station every 70 km, 30 % (pipe)

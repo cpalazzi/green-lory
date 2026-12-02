@@ -14,11 +14,12 @@ Two cost scopes. The flat one of the key runs and the campaign's base cases
 (``flat_<finance>_uniform_baseline_water_no_land_rent``): interest rates from the run, one rate
 (``waccN``) or a finance table varying by cell or country (``amelired``, ``ameli``, ``hatton``:
 FINANCE_TABLE_MODES), uniform baseline water from the YAML,
-no build or remoteness multipliers, no land rent. The site-cost one of the campaign's site and all
-(``site_costs_<finance>_no_land_rent``, finance also ``ameli``): the same finance, and the
-multipliers and the water price of a site-cost table (model/site_costs.py), whose source price
-must be the YAML's baseline, with the pipeline's capital annualised at each cell's rate for PV by
-the run since 1 December 2026 (model/surface.py, cell_water_price); no land rent.
+no build or remoteness multipliers, no land rent. The site-cost one of the campaign's site and
+site+finance (``site_costs_<finance>_no_land_rent``, finance also ``ameli``): the same finance,
+and the multipliers and the water cost of a site-cost table (model/site_costs.py), whose
+treated-water cost must be the YAML's baseline, with the pipeline's capital annualised at each
+cell's rate for PV by the run since 1 December 2026 (model/surface.py, cell_water_price); no land
+rent.
 """
 
 from __future__ import annotations
@@ -119,8 +120,8 @@ def _add_write_arguments(parser: argparse.ArgumentParser) -> None:
         "--flat-water-model-currency-per-m3",
         type=float,
         default=None,
-        help="Declared baseline water price in the model currency (e.g. 2.0 EUR2020/m3): the uniform "
-        "price of a flat run, the source price of a site-cost run; checked against the tech YAML.",
+        help="Declared baseline water cost in the model currency (e.g. 2.0 EUR2020/m3): the uniform "
+        "cost of a flat run, the treated-water cost of a site-cost run; checked against the tech YAML.",
     )
     parser.add_argument("--site-costs-csv", default=None, help="Site-cost table of a site_costs_* scope.")
     parser.add_argument("--weather-land-correction", default=None,
@@ -539,8 +540,8 @@ def build_site_cost_scope(
     interest_rate: float | None = None,
 ) -> dict[str, Any]:
     """Structured cost scope of a run with site costs: interest rates only (a table or one rate);
-    the multipliers and water price of the site-cost table, whose source price must be the
-    YAML's baseline; no land rent."""
+    the multipliers and water cost of the site-cost table, whose treated-water cost must be
+    the YAML's baseline; no land rent."""
     match = SITE_COSTS_SCOPE_PATTERN.match(cost_scope_id)
     if match is None:
         raise ValueError(f"Unsupported site-cost scope: {cost_scope_id}")
@@ -564,7 +565,7 @@ def build_site_cost_scope(
     rows = _read_site_cost_table(site_costs_csv)
     for number, row in enumerate(rows, start=2):
         if not math.isclose(float(row["water_source_cost_usd_per_m3"]), baseline, rel_tol=1e-6, abs_tol=1e-9):
-            raise ValueError(f"{site_costs_csv}:{number}: the water source price is not the YAML baseline {baseline}")
+            raise ValueError(f"{site_costs_csv}:{number}: the treated-water cost is not the YAML baseline {baseline}")
         if float(row["land_cost_usd_per_km2_year"]) != 0.0:
             raise ValueError(f"{site_costs_csv}:{number}: a site-cost scope without land rent needs zero land cost")
         for column in ("equipment_cost_multiplier", "installation_multiplier", "cold_multiplier", "plant_multiplier",
@@ -572,9 +573,9 @@ def build_site_cost_scope(
             value = float(row[column])
             if not math.isfinite(value) or value < 1.0:
                 raise ValueError(f"{site_costs_csv}:{number}: {column}={value} is not a multiplier of at least 1")
-        # the table rounds both prices alike, so compare with the row's own source price
+        # the table rounds both costs alike, so compare with the row's own treated-water cost
         if float(row["water_cost_usd_per_m3"]) < float(row["water_source_cost_usd_per_m3"]) - 1e-9:
-            raise ValueError(f"{site_costs_csv}:{number}: the water price is below the source price")
+            raise ValueError(f"{site_costs_csv}:{number}: the delivered water cost is below the treated-water cost")
     provenance_path = site_costs_csv.with_name(site_costs_csv.stem + "_provenance.json")
     parameters = json.loads(provenance_path.read_text(encoding="utf-8")).get("parameters") if provenance_path.exists() else None
     return {

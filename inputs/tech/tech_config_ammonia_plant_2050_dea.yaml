@@ -65,9 +65,9 @@ spatial_cost_to_model_currency: 0.875506
 # 1.62 m3/t. Air-cooled plant; losses in water treatment are not counted. Until 15 October 2026
 # 1.5 m3/t, which had no source and was below the stoichiometric 1.59 m3/t.
 water_usage_m3_per_t_nh3: 1.62
-# Baseline desalination cost (coastal reference). In the spatial runs it is also the source price at
-# permanent lakes: lake water could be treated more cheaply, but the desalination price is kept
-# as a shadow price that protects freshwater for other uses (decision of 7 Oct 2026).
+# Baseline desalination cost (coastal reference): the treated-water cost. In the spatial runs it is
+# paid at lakes and rivers too: fresh water could be treated at lower cost, but paying the
+# desalination cost leaves it to other users (decision of 7 Oct 2026, named on 2 Dec 2026).
 water_cost_baseline_usd_per_m3: 2.0
 
 techs:

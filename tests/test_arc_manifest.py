@@ -264,7 +264,7 @@ class ManifestBuilderTest(unittest.TestCase):
 
 def _site_cost_table(path: Path, *, source_price=2.284393, land_cost=0.0, slope=1.2, water_at_source=None) -> Path:
     """Two cells as model/site_costs.py writes them (prices rounded to 6 decimals); the second holds
-    its own water source, so pays the source price."""
+    its own water source, so pays the treated-water cost."""
     water_at_source = source_price if water_at_source is None else water_at_source
     path.write_text(
         "latitude,longitude,equipment_cost_multiplier,installation_multiplier,cold_multiplier,plant_multiplier,"
@@ -304,7 +304,7 @@ class SiteCostScopeTest(unittest.TestCase):
 
     def test_site_cost_tables_must_match_the_yaml_and_carry_no_land_rent(self):
         for kwargs, pattern in (({"source_price": 2.0}, "not the YAML baseline"), ({"land_cost": 5.0}, "zero land cost"),
-                                ({"slope": 0.9}, "at least 1"), ({"water_at_source": 2.2}, "below the source price")):
+                                ({"slope": 0.9}, "at least 1"), ({"water_at_source": 2.2}, "below the treated-water cost")):
             with self.subTest(kwargs=kwargs), tempfile.TemporaryDirectory() as tmp:
                 table = _site_cost_table(Path(tmp) / "site_costs.csv", **kwargs)
                 with self.assertRaisesRegex(ValueError, pattern):

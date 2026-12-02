@@ -291,10 +291,10 @@ runs:
     role: campaign site (site costs)
     runner: green_lory
     description: >-
-      Campaign site (site costs, hourly): as base, with each cell's build costs (equipment by distance to
-      the nearest port; installation by travel time to a town, GHD 2025, x slope) and water price (the
-      2 EUR2020/m3 source price at the nearest sea, lake or large river, plus a pipeline) from the
-      site-cost table of the October 20 % land build
+      Campaign site (site costs, hourly): as base, with each cell's site factor (remoteness by travel
+      time to a city of 20,000 people, GHD 2025, x cold by the cell's coldest hour of 2019 x slope) and
+      water delivery (a pipeline from the nearest sea, lake or large river, on top of the 2 EUR2020/m3
+      treated-water cost) from the site-cost table of the October 20 % land build
     results_class: 50_campaign
     job_token: camp-site
     tech_yaml: inputs/tech/tech_config_ammonia_plant_2050_dea_colocated.yaml
@@ -305,7 +305,7 @@ runs:
     temporal_accounting: snapshot_weighted
     ramp_limit_basis: per_hour
     site_costs_in_headline: true
-    water_eur2020_per_m3: 2.0  # the source price; each cell adds its pipeline
+    water_eur2020_per_m3: 2.0  # the treated-water cost; each cell adds its pipeline
     cost_scope: site_costs_wacc5_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_center_20pct_slope20.csv
     site_costs_csv_sha256: cdd4b24affd6c654808fe5b5862abafa9acf99c1e5463428a6d4ede43a21bc27
@@ -352,7 +352,7 @@ runs:
     role: low-carbon WACC sensitivity of campaign site+finance (site costs and finance)
     runner: green_lory
     description: >-
-      Campaign site+finance (site costs and finance, hourly): the build costs and water of site with the interest rates of finance
+      Campaign site+finance (site costs and finance, hourly): the site factor and water delivery of site with the interest rates of finance
       (Ameli et al.'s 2021 low-carbon WACC by country)
     results_class: 50_campaign
     job_token: camp-all
@@ -365,7 +365,7 @@ runs:
     temporal_accounting: snapshot_weighted
     ramp_limit_basis: per_hour
     site_costs_in_headline: true
-    water_eur2020_per_m3: 2.0  # the source price; each cell adds its pipeline
+    water_eur2020_per_m3: 2.0  # the treated-water cost; each cell adds its pipeline
     cost_scope: site_costs_ameli_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_center_20pct_slope20.csv
     site_costs_csv_sha256: cdd4b24affd6c654808fe5b5862abafa9acf99c1e5463428a6d4ede43a21bc27
@@ -382,7 +382,7 @@ runs:
     runner: green_lory
     description: >-
       The plant of base at sea: wind at sea and no PV, wind and the plant at the costs of their depth class
-      (the base costs of a plant at sea) with no location factors, uniform 5 % WACC, the cell's sea
+      (the base costs of a plant at sea) with no site factor, uniform 5 % WACC, the cell's sea
       at the October land build's 20 % share
     results_class: 50_campaign
     job_token: camp-base-sea
@@ -394,7 +394,7 @@ runs:
     temporal_accounting: snapshot_weighted
     ramp_limit_basis: per_hour
     site_costs_in_headline: true
-    water_eur2020_per_m3: 2.0  # the source price: desalinated at the site, no pipeline
+    water_eur2020_per_m3: 2.0  # the treated-water cost: desalinated at the site, no pipeline
     cost_scope: site_costs_wacc5_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_sea_flat_20pct.csv
     site_costs_csv_sha256: 30ea97bf6558a3f667399e5e78638bf5cdccc2a86dcf7f963bc69b6b522dd684
@@ -412,7 +412,7 @@ runs:
     role: campaign site at sea
     runner: green_lory
     description: >-
-      The plant of site at sea: as base at sea, with the location factors (remote factor at sea, cold) on top
+      The plant of site at sea: as base at sea, with the site factor (remoteness at sea, cold) on top
       of the depth-class costs
     results_class: 50_campaign
     job_token: camp-site-sea
@@ -424,7 +424,7 @@ runs:
     temporal_accounting: snapshot_weighted
     ramp_limit_basis: per_hour
     site_costs_in_headline: true
-    water_eur2020_per_m3: 2.0  # the source price: desalinated at the site, no pipeline
+    water_eur2020_per_m3: 2.0  # the treated-water cost: desalinated at the site, no pipeline
     cost_scope: site_costs_wacc5_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_sea_20pct.csv
     site_costs_csv_sha256: 1bae92dcc76bc079bb7218bfa61cc3df326ab08b2b7f6ff46afa938c09b75cb4
@@ -455,7 +455,7 @@ runs:
     temporal_accounting: snapshot_weighted
     ramp_limit_basis: per_hour
     site_costs_in_headline: true
-    water_eur2020_per_m3: 2.0  # the source price: desalinated at the site, no pipeline
+    water_eur2020_per_m3: 2.0  # the treated-water cost: desalinated at the site, no pipeline
     cost_scope: site_costs_ameli_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_sea_flat_20pct.csv
     site_costs_csv_sha256: 30ea97bf6558a3f667399e5e78638bf5cdccc2a86dcf7f963bc69b6b522dd684
@@ -473,7 +473,7 @@ runs:
     role: low-carbon WACC sensitivity of campaign site+finance at sea
     runner: green_lory
     description: >-
-      The plant of site+finance at sea: the location factors of site at sea with the interest rates of finance at sea
+      The plant of site+finance at sea: the site factor of site at sea with the interest rates of finance at sea
     results_class: 50_campaign
     job_token: camp-all-sea
     tech_yaml: inputs/tech/tech_config_ammonia_plant_2050_dea_colocated.yaml
@@ -485,7 +485,7 @@ runs:
     temporal_accounting: snapshot_weighted
     ramp_limit_basis: per_hour
     site_costs_in_headline: true
-    water_eur2020_per_m3: 2.0  # the source price: desalinated at the site, no pipeline
+    water_eur2020_per_m3: 2.0  # the treated-water cost: desalinated at the site, no pipeline
     cost_scope: site_costs_ameli_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_sea_20pct.csv
     site_costs_csv_sha256: 1bae92dcc76bc079bb7218bfa61cc3df326ab08b2b7f6ff46afa938c09b75cb4
@@ -614,17 +614,18 @@ runs:
       The capacities of site+finance at sea x the unprotected share of each cell's sea; LCOA and designs
       are the parent's.
 
-# Water alone and construction alone, the cost cases of the green-serval paper that add one kind
-# of site cost to base: one case's plants with the other case's water cost, without a new solve
+# Water delivery alone and site factor alone (water alone and construction alone until 2 December
+# 2026), the cost cases of the green-serval paper that add one kind of site cost to base: one
+# case's plants with the other case's water cost, without a new solve
 # (`python -m model.suppliers combine`, run locally on the derived tables above; provenance.json
 # beside each table). Water does not enter the solve (model/accounting.py adds its cost after
 # it), so the plant parent's designs, plant costs and capacities stand. Site's price of water
-# includes its construction factors on the water pipeline's capital, so water alone carries that
-# part of the construction cost, as the paper's split of the cost does (model/results.py,
+# includes its site factor on the water pipeline's capital, so water delivery alone carries that
+# part of the site factor's cost, as the paper's split of the cost does (model/results.py,
 # cost_factors). At sea the two water costs are equal: the plants take seawater on site.
 
   gl_dea2050_wacc5_bflat_wspat_land100oct_fixed:
-    role: campaign water alone, all the land that remains
+    role: campaign water delivery alone, all the land that remains
     runner: derived
     derived_from: gl_dea2050_wacc5_bflat_wflat_land100oct_fixed
     water_from: gl_dea2050_wacc5_bspat_wspat_land100oct_fixed
@@ -634,7 +635,7 @@ runs:
       The plants of base (designs, plant costs, capacities) with the water cost of site.
 
   gl_dea2050_wacc5_bspat_wflat_land100oct_fixed:
-    role: campaign construction alone, all the land that remains
+    role: campaign site factor alone, all the land that remains
     runner: derived
     derived_from: gl_dea2050_wacc5_bspat_wspat_land100oct_fixed
     water_from: gl_dea2050_wacc5_bflat_wflat_land100oct_fixed
@@ -644,7 +645,7 @@ runs:
       The plants of site (designs, plant costs, capacities) with the water cost of base.
 
   gl_dea2050_wacc5_bflat_wspat_land100oct_fixed_offshore_mpa:
-    role: campaign water alone at sea, all the sea outside protected areas
+    role: campaign water delivery alone at sea, all the sea outside protected areas
     runner: derived
     derived_from: gl_dea2050_wacc5_bflat_wflat_land100oct_fixed_offshore_mpa
     water_from: gl_dea2050_wacc5_bspat_wspat_land100oct_fixed_offshore_mpa
@@ -654,7 +655,7 @@ runs:
       The sea plants of base with the water cost of site at sea, which equals base's.
 
   gl_dea2050_wacc5_bspat_wflat_land100oct_fixed_offshore_mpa:
-    role: campaign construction alone at sea, all the sea outside protected areas
+    role: campaign site factor alone at sea, all the sea outside protected areas
     runner: derived
     derived_from: gl_dea2050_wacc5_bspat_wspat_land100oct_fixed_offshore_mpa
     water_from: gl_dea2050_wacc5_bflat_wflat_land100oct_fixed_offshore_mpa
@@ -709,8 +710,8 @@ runs:
     role: reduced-WACC sensitivity of campaign site+finance (site costs and finance)
     runner: green_lory
     description: >-
-      Campaign site+finance (site costs and finance, hourly): the build costs and water of site with the
-      interest rates of finance (Ameli et al.'s 2021 reduced WACC by country)
+      Campaign site+finance (site costs and finance, hourly): the site factor and water delivery of
+      site with the interest rates of finance (Ameli et al.'s 2021 reduced WACC by country)
     results_class: 50_campaign
     job_token: camp-allred
     tech_yaml: inputs/tech/tech_config_ammonia_plant_2050_dea_colocated.yaml
@@ -722,7 +723,7 @@ runs:
     temporal_accounting: snapshot_weighted
     ramp_limit_basis: per_hour
     site_costs_in_headline: true
-    water_eur2020_per_m3: 2.0  # the source price; each cell adds its pipeline
+    water_eur2020_per_m3: 2.0  # the treated-water cost; each cell adds its pipeline
     cost_scope: site_costs_ameli_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_center_20pct_slope20.csv
     site_costs_csv_sha256: cdd4b24affd6c654808fe5b5862abafa9acf99c1e5463428a6d4ede43a21bc27
@@ -751,7 +752,7 @@ runs:
     temporal_accounting: snapshot_weighted
     ramp_limit_basis: per_hour
     site_costs_in_headline: true
-    water_eur2020_per_m3: 2.0  # the source price: desalinated at the site, no pipeline
+    water_eur2020_per_m3: 2.0  # the treated-water cost: desalinated at the site, no pipeline
     cost_scope: site_costs_ameli_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_sea_flat_20pct.csv
     site_costs_csv_sha256: 30ea97bf6558a3f667399e5e78638bf5cdccc2a86dcf7f963bc69b6b522dd684
@@ -769,7 +770,7 @@ runs:
     role: reduced-WACC sensitivity of campaign site+finance at sea
     runner: green_lory
     description: >-
-      The plant of site+finance at sea: the location factors of site at sea with the interest rates of
+      The plant of site+finance at sea: the site factor of site at sea with the interest rates of
       finance at sea (Ameli et al.'s 2021 reduced WACC)
     results_class: 50_campaign
     job_token: camp-allred-sea
@@ -782,7 +783,7 @@ runs:
     temporal_accounting: snapshot_weighted
     ramp_limit_basis: per_hour
     site_costs_in_headline: true
-    water_eur2020_per_m3: 2.0  # the source price: desalinated at the site, no pipeline
+    water_eur2020_per_m3: 2.0  # the treated-water cost: desalinated at the site, no pipeline
     cost_scope: site_costs_ameli_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_sea_20pct.csv
     site_costs_csv_sha256: 1bae92dcc76bc079bb7218bfa61cc3df326ab08b2b7f6ff46afa938c09b75cb4
@@ -892,8 +893,8 @@ runs:
     role: campaign site+finance (site costs and finance)
     runner: green_lory
     description: >-
-      Campaign site+finance (site costs and finance, hourly): the build costs and water of site with the
-      interest rates of finance (Luke Hatton's rates by country and technology)
+      Campaign site+finance (site costs and finance, hourly): the site factor and water delivery of
+      site with the interest rates of finance (Luke Hatton's rates by country and technology)
     results_class: 50_campaign
     job_token: camp-allhat
     tech_yaml: inputs/tech/tech_config_ammonia_plant_2050_dea_colocated.yaml
@@ -905,7 +906,7 @@ runs:
     temporal_accounting: snapshot_weighted
     ramp_limit_basis: per_hour
     site_costs_in_headline: true
-    water_eur2020_per_m3: 2.0  # the source price; each cell adds its pipeline
+    water_eur2020_per_m3: 2.0  # the treated-water cost; each cell adds its pipeline
     cost_scope: site_costs_hatton_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_center_20pct_slope20.csv
     site_costs_csv_sha256: cdd4b24affd6c654808fe5b5862abafa9acf99c1e5463428a6d4ede43a21bc27
@@ -935,7 +936,7 @@ runs:
     temporal_accounting: snapshot_weighted
     ramp_limit_basis: per_hour
     site_costs_in_headline: true
-    water_eur2020_per_m3: 2.0  # the source price: desalinated at the site, no pipeline
+    water_eur2020_per_m3: 2.0  # the treated-water cost: desalinated at the site, no pipeline
     cost_scope: site_costs_hatton_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_sea_flat_20pct.csv
     site_costs_csv_sha256: 30ea97bf6558a3f667399e5e78638bf5cdccc2a86dcf7f963bc69b6b522dd684
@@ -953,7 +954,7 @@ runs:
     role: campaign site+finance at sea
     runner: green_lory
     description: >-
-      The plant of site+finance at sea: the location factors of site at sea with the interest rates of
+      The plant of site+finance at sea: the site factor of site at sea with the interest rates of
       finance at sea (Luke Hatton's rates by country and technology)
     results_class: 50_campaign
     job_token: camp-allhat-sea
@@ -966,7 +967,7 @@ runs:
     temporal_accounting: snapshot_weighted
     ramp_limit_basis: per_hour
     site_costs_in_headline: true
-    water_eur2020_per_m3: 2.0  # the source price: desalinated at the site, no pipeline
+    water_eur2020_per_m3: 2.0  # the treated-water cost: desalinated at the site, no pipeline
     cost_scope: site_costs_hatton_no_land_rent
     site_costs_csv: inputs/site_costs/site_costs_sea_20pct.csv
     site_costs_csv_sha256: 1bae92dcc76bc079bb7218bfa61cc3df326ab08b2b7f6ff46afa938c09b75cb4

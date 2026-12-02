@@ -16,7 +16,7 @@ For each onshore cell of a land table, site_cost_table() gives
 - depth_multiplier and labour_multiplier, both 1 (inputs/parameters.yaml): the table covers
   onshore cells, and the build costs keep the Danish Energy Agency's Danish wages in every
   country, the baseline by choice (the reason is in inputs/parameters.yaml);
-- the water price (USD/m3, the site-cost currency of the technology YAML): the source price
+- the water cost (USD/m3, the site-cost currency of the technology YAML): the treated-water cost
   plus a pipeline from the nearest water source (water_pipeline_cost), its capital annualised at
   the table's 5 % (water_pipeline.discount_rate). A run prices each cell's pipeline at the cell's
   own rate for PV (PIPELINE_RATE_TECH; water_price_at_rate, called by model/surface.py's
@@ -229,7 +229,7 @@ def pipeline_multiplier(table: pd.DataFrame) -> pd.Series:
 
 
 def water_price_usd_per_m3(table: pd.DataFrame, flow_m3_per_year: float, discount_rate=PIPELINE_DISCOUNT_RATE) -> np.ndarray:
-    """The price of water delivered to each cell of a site-cost table (USD2020/m3): the source price
+    """The price of water delivered to each cell of a site-cost table (USD2020/m3): the treated-water cost
     plus the pipeline from the nearest source, with its capital annualised at discount_rate, one
     rate for every cell or an array of one rate per cell in the table's order. The pipeline's
     diameter is the one of least yearly cost at each rate."""
@@ -259,7 +259,7 @@ def water_price_at_rate(price_usd_per_m3, distance_km, multiplier, rate, flow_m3
     (water_pipeline_cost at each rate, the diameter of least yearly cost at each), the capital part
     times the cell's pipeline_multiplier, times the distance to the source, is added to the table's
     price: a cell at the table's rate keeps its price exactly, although the table stores its
-    multipliers rounded, and a cell that holds its source pays the source price at any rate."""
+    multipliers rounded, and a cell that holds its source pays the treated-water cost at any rate."""
     price, distance, factor, rates = np.broadcast_arrays(
         *(np.asarray(value, dtype=float) for value in (price_usd_per_m3, distance_km, multiplier, rate)))
     if not np.isfinite(rates).all() or (rates <= 0.0).any():
@@ -435,10 +435,10 @@ def write_site_cost_table(
         pd.read_csv(geography_csv),
         load_ports(ports_csv),
         pd.read_csv(temperature_csv),
-        # The source price is the YAML's baseline (the flat runs' price): the desalination price
-        # at sea, lake and river alike. Fresh water could be treated more cheaply; charging the
-        # desalination price is a deliberate shadow price that protects freshwater for other uses
-        # (decisions of 7 and 9 October 2026, stated in the paper).
+        # The treated-water cost is the YAML's baseline (the flat runs' cost): the cost of
+        # desalinated water, at sea, lake and river alike. Fresh water could be treated at lower
+        # cost; paying the desalination cost at lakes and rivers leaves fresh water to other users
+        # (decisions of 7 and 9 October 2026, named on 2 December, stated in the paper).
         water_source_usd_per_m3=float(meta["water_cost_baseline_usd_per_m3"]),
         water_m3_per_t=float(meta["water_usage_m3_per_t_nh3"]),
     )
@@ -466,7 +466,7 @@ def add_arguments(parser: argparse.ArgumentParser) -> None:
     parser.add_argument("--land", type=Path, required=True, help="land table (with slope classes)")
     parser.add_argument("--output", type=Path, required=True, help="site-cost table to write")
     parser.add_argument("--tech-yaml", type=Path, default=DEFAULT_TECH_YAML,
-                        help="technology YAML: the water source price, the water use and the currency")
+                        help="technology YAML: the treated-water cost, the water use and the currency")
     parser.add_argument("--geography", type=Path, default=CELL_GEOGRAPHY_CSV)
     parser.add_argument("--port-travel-times", type=Path, default=PORT_TRAVEL_TIMES_CSV)
     parser.add_argument("--cell-min-temperature", type=Path, default=CELL_MIN_TEMPERATURE_CSV)

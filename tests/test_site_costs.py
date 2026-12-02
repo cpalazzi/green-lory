@@ -182,7 +182,7 @@ def test_the_water_price_at_a_rate_adds_the_change_of_rate_to_the_tables_price(t
     assert (site_costs.water_price_at_rate(price, distance, multiplier, 0.05, flow) == price).all()
     np.testing.assert_allclose(site_costs.water_price_at_rate(price, distance, multiplier, [0.10, 0.10], flow),
                                site_costs.water_price_usd_per_m3(table, flow, np.array([0.10, 0.10])), rtol=1e-12)
-    # one cell at a time, as a run prices it; the cell that holds its source pays the source price
+    # one cell at a time, as a run prices it; the cell that holds its source pays the treated-water cost
     assert site_costs.water_price_at_rate(price[1], 0.0, multiplier[1], 0.20, flow) == pytest.approx(2.0)
     with pytest.raises(ValueError, match="positive"):
         site_costs.water_price_at_rate(price, distance, multiplier, 0.0, flow)

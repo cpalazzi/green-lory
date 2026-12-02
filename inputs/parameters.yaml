@@ -1,7 +1,7 @@
 # Model parameters: the modelling assumptions other than technology costs, and the physical
 # constants, each with its source.
 #
-# Elsewhere: technology costs, lifetimes, efficiencies, water use and the water source price in
+# Elsewhere: technology costs, lifetimes, efficiencies, water use and the treated-water cost in
 # tech/; what differs between runs (time step, land share, finance, which tables) in
 # ../runs.yaml. model/parameters.py reads this file; the land, geography and
 # site-cost tables and the run manifests record its hash, and tests/test_parameters.py checks
