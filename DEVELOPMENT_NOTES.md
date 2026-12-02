@@ -283,6 +283,21 @@ factor alone. `model/results.py` takes the keys `site_factor`, `water_delivery`,
 `cost_of_capital` and `interaction` and still reads the old ones; column names, file names and
 run ids are unchanged.
 
+## Ameli et al.'s rates in the reconciliation runs only (2 December 2026)
+
+Only the reconciliation runs keep Ameli et al.'s (2021) rates by country: the reconciling run and
+its derived table (`rep_way2050_flat_amelired_...`), the legacy runs (`ll_..._ameli_...`), key
+run 2 (`gl_dea2050_ameli_bflat_wflat_land20c_fixed`) and their four networks (Carlo, 2
+December: "just keep the ameli runs needed for reconciliation, drop the others"). The campaign's
+runs with Ameli et al.'s reduced and low-carbon rates, `finance` and `site+finance` on land and
+at sea with their derived tables and networks (18 runs and 6 networks), are dropped: their
+definitions leave `runs.yaml`, and `run_store.csv` marks them `dropped`. The reduced series is
+5.1 % in 11 of its 16 regions, so its cases came within 1 % of `base` and `site` (the results of
+`campaign_20261127_v1` above); its use was the comparison with the legacy model, which ran on it,
+and the reconciliation runs keep that. The papers compare Luke's rates with Ameli et al.'s two
+series in a sentence, which needs no runs. The Ameli runs of `campaign_20261202_v1` were cancelled
+before their global stage ran; their diagnostics had finished.
+
 ## Open
 
 0. **After the global stage of `campaign_20261202_v1`** (Carlo, 2 December): copy the runs back,
@@ -291,13 +306,15 @@ run ids are unchanged.
    dated `_to_delete_<date>/` folder with a manifest): the earlier `bspat_wspat` runs of `site`
    and `site+finance` with each series of rates, their derived tables and the supplier tables
    exported from them, and the networks of 11 to 13 November run on those tables (Carlo, 2
-   December).
+   December); and the dropped runs with Ameli et al.'s rates (the 18 runs and 6 networks
+   `run_store.csv` marks `dropped`, their supplier tables, and the cancelled Ameli runs of
+   `campaign_20261202_v1`).
 1. **Networks**: the eight tables above, for the networks of green-dolphin-paper on
    green-porpoise's linopy model (a `runs.yaml` and run store of green-porpoise's own, D3 of the
    plan), in a session in green-porpoise (opening prompt of 1 December). All eight are on ARC.
-   After the runs of the site factors of 1 December, the tables of water alone, construction
-   alone, `site`, `all` and `all` at 20 %, and those of `all` with Ameli et al.'s series, are to
-   be exported again; the networks of those cases wait for them (Carlo, 1 December: worth the
+   After the runs of the site factors of 1 December, the tables of water delivery alone, site
+   factor alone, `site`, `site+finance` and `site+finance` at 20 % are to be exported again (no
+   tables with Ameli et al.'s rates: those runs were dropped on 2 December); the networks of those cases wait for them (Carlo, 1 December: worth the
    rerun). `base`, `base` at 20 % and `finance` stand. The new runs price their water pipeline
    at each cell's rate, so the exports carry it as green-serval-paper's figures do. In the finance
    cases the network's own assets are to take country rates too (Carlo, 1 December): a port's

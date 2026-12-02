@@ -123,7 +123,8 @@ paper: `base` (`gl_dea2050_wacc5_bflat_wflat_land20oct_fixed`: uniform 5 % WACC,
 uniform water), `site` (`..._wacc5_bspat_wspat_...`: the site-cost table's build costs and water),
 `finance` (`..._hatton_bflat_wflat_...`: Luke Hatton's rates by country and technology, from 26
 November 2026; Ameli et al.'s reduced WACC, `..._amelired_...`, from 11 to 26 November 2026, and
-their low-carbon WACC, `..._amelilc_...`, before that, are now sensitivities) and `site+finance`
+their low-carbon WACC, `..._amelilc_...`, before that, were sensitivities until their runs were
+dropped on 2 December 2026) and `site+finance`
 (`..._hatton_bspat_wspat_...`: both; called `all` until 2 December 2026, the name the dated
 records keep), each with a sea run (`_offshore`); no case pays a land rent
 (a sensitivity, after the solve); `base_4h` is the
@@ -138,7 +139,7 @@ call them C2, S1, F and S2, and `base_4h` C1.
 | `gl`, `ll`, `gpo` | green-lory plant model, legacy-lcoa plant model, green-porpoise network |
 | `rep_...` | the reconciling run, which keeps its September id (`rep` for replication mode) |
 | `dea2050`, `dea2030`, `way2050`, `xcost45` | technology cost basis (see [Sources and terms](#sources-and-terms)) |
-| `wacc5`, `ameli`, `amelired`, `amelilc`, `hatton` | uniform 5 % WACC; Ameli reduced WACC by country (`ameli` in key run 2; `amelired` in the reconciling run and the campaign's `finance` and `all` from 11 to 26 November 2026, then a sensitivity); Ameli low-carbon (current) WACC by country (the campaign's `finance` and `all` from 14 October to 11 November 2026, then a sensitivity); Luke Hatton's rates by country and technology (the campaign's `finance` and `all` from 26 November 2026) |
+| `wacc5`, `ameli`, `amelired`, `amelilc`, `hatton` | uniform 5 % WACC; Ameli reduced WACC by country (`ameli` in key run 2; `amelired` in the reconciling run and the campaign's `finance` and `all` from 11 to 26 November 2026, then a sensitivity until its runs were dropped on 2 December 2026); Ameli low-carbon (current) WACC by country (the campaign's `finance` and `all` from 14 October to 11 November 2026, then a sensitivity until its runs were dropped on 2 December 2026); Luke Hatton's rates by country and technology (the campaign's `finance` and `all` from 26 November 2026) |
 | `bflat`, `bspat` | site-cost multipliers 1 everywhere, or the site-cost table's: remote factor, cold, slope, depth and labour |
 | `wflat`, `wspat`, `wnone` | uniform baseline water (2 EUR2020/m³ from 24 Sep 2026), spatial water, no water cost |
 | `bflat_wspat`, `bspat_wflat` | the campaign's water delivery alone and site factor alone (water alone and construction alone until 2 December 2026), derived without a new solve (`water_from`): base's plants with site's water cost, and site's plants with base's water cost; site's water cost includes the site factor on the water pipeline's capital, so water delivery alone carries that part of the site factor's cost |
