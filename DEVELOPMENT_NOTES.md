@@ -298,32 +298,102 @@ and the reconciliation runs keep that. The papers compare Luke's rates with Amel
 series in a sentence, which needs no runs. The Ameli runs of `campaign_20261202_v1` were cancelled
 before their global stage ran; their diagnostics had finished.
 
+## Results of `campaign_20261202_v1` (2 and 3 December 2026)
+
+`site` and `site+finance` (Luke's rates) were solved again with the site factors of 1 December, on
+land and at sea, under their run ids: release `20261202-site-factors-v2` (commit `91682e5`), job ids
+in `run_store.csv`. The smoke, diagnostic and global stages passed QA, and every cell of the four
+global runs is optimal and grid-free. The runs are copied to `results/campaigns/campaign_20261202_v1/`,
+and their 100 % land and `_mpa` sea variants, the 20 % sea variant of `site+finance`, water delivery
+alone and site factor alone were derived again on 3 December. The new water delivery alone sits
+beside `base`'s table as `derived_land100_wspat_20261203` (and `derived_sea100_mpa_wspat_20261203`),
+since the table of 1 December holds the old name until the cleanup. `site` − `base` still equals the
+sum of what water delivery alone and site factor alone add, to within 2e-12 EUR/t in every land cell.
+
+LCOA in EUR2020/t, as in the table of `campaign_20261127_v1` above:
+
+| Case | Land, median | Land, 2,000 Mt/yr | Sea, median | Sea, 2,000 Mt/yr | Land below 400 EUR/t, Gt/yr |
+|---|---|---|---|---|---|
+| `base` (unchanged) | 343.0 | 260.9 | 1,069.5 | 480.1 | 431.2 |
+| `site`, 10 November | 433.8 | 300.7 | 2,581.7 | 579.7 | 227.7 |
+| `site` | 488.4 | 305.6 | 3,187.7 | 593.0 | 177.8 |
+| `finance` (unchanged) | 457.5 | 279.1 | 1,872.8 | 527.1 | 210.5 |
+| `site+finance`, 28 November | 608.3 | 331.5 | 4,640.9 | 636.7 | 58.9 |
+| `site+finance` | 683.8 | 340.7 | 5,828.1 | 660.2 | 38.6 |
+| water delivery alone | 347.2 | 268.1 | 1,069.5 | 480.1 | 430.6 |
+| site factor alone | 479.0 | 301.7 | 3,187.7 | 593.0 | 195.7 |
+
+- **The remote factor on equipment raises most cells.** Equipment now takes the installation
+  curve (x2 at Shamattawa) instead of the transport element alone (x1.6), so the median land cell's
+  equipment factor rises from 1.18 to 1.38, while the installation factor is unchanged in more than
+  half of the cells. `site`'s LCOA rises by 9.7 % in the median land cell (+0.3 to +34.5 % from the
+  5th to the 95th percentile); 476 cells, which lose part of the old cold step, get cheaper. The
+  lowest-cost 2,000 Mt/yr costs 5 EUR/t more in `site` and 9 EUR/t more in `site+finance`, and the
+  land potential below 400 EUR/t falls by a fifth in `site` and by a third in `site+finance`.
+- **Water delivery stays small**: a median 6.9 EUR/t of ammonia in `site` and 7.8 EUR/t in
+  `site+finance`, whose pipeline now takes each cell's rate (a median 6.3 %, at most 28.1 %), against
+  3.2 EUR/t at the treated-water cost alone.
+- **Where the cheapest 2,000 Mt/yr comes from** (land and sea): `site` spreads it over Egypt (18 %),
+  Chile (14 %), Saudi Arabia (13 %), Peru (8 %), Namibia (7 %), Oman (5 %) and others below 4 %;
+  `site+finance` takes it from Chile (31 %), the United States (29 %), Australia (19 %), Saudi Arabia
+  (18 %) and Peru (3 %).
+- **Solver**: 73 and 130 land cells and 3,738 and 6,943 sea cells of `site` and `site+finance` needed
+  the numerical retry (a first solve ending suboptimal, solved again with tighter barrier settings),
+  close to the runs of November (71, 88, 3,060 and 6,042); every retry ended optimal.
+
+The results notebook reads the new runs, its text gives their numbers, and its water map shows the
+site water cost per tonne of treated water, with the plants' 1.62 t of water per tonne of ammonia in
+the title (Carlo, 3 December; `water_cost_per_tonne_of_water` in `model/results.py`).
+
+**Supplier tables of `networks_20261203_v1`**, exported as those of 29 November (above) into
+`results/campaigns/networks_20261203_v1/suppliers/<network id>/` and copied to ARC
+(`green-lory-campaigns/networks_20261203_v1/suppliers/`). All five pass green-porpoise's
+`read_supplier_table` and `select_suppliers`. The site runs now carry the covering country of every
+cell, so their land plants need no relabelling (0 cells).
+
+| Network id (`gpo_gl_dea2050_..._sea_iso1000_1mt_corrected`) | Case | Land and sea suppliers | 4,000 lowest-cost suppliers, USD2018/t | Their potential, Mt/yr | SHA-256 |
+|---|---|---|---|---|---|
+| `wacc5_bflat_wspat_land100oct_fixed` | water delivery alone | 13,196 and 36,807 | 305.3 to 368.2 | 297,251 | `841b8181b6e8...` |
+| `wacc5_bspat_wflat_land100oct_fixed` | site factor alone | 13,196 and 36,807 | 336.0 to 439.6 | 155,945 | `ae639c5bb21d...` |
+| `wacc5_bspat_wspat_land100oct_fixed` | `site` | 13,196 and 36,807 | 336.1 to 446.9 | 152,240 | `3e83ee595bfb...` |
+| `hatton_bspat_wspat_land100oct_fixed` | `site+finance` | 13,119 and 36,806 | 341.4 to 578.9 | 119,253 | `f1791f3995b3...` |
+| `hatton_bspat_wspat_land20oct_fixed` | `site+finance`, 20 % | 7,935 and 33,876 | 353.5 to 662.3 | 31,287 | `ebcdfc67de1f...` |
+
+`base`, `base` at 20 % and `finance` keep their tables of 29 November.
+
 ## Open
 
-0. **After the global stage of `campaign_20261202_v1`** (Carlo, 2 December): copy the runs back,
-   derive the 100 % land, `_mpa` sea, water delivery alone and site factor alone tables again,
-   update the run store, then delete the results they supersede, locally and on ARC (through a
-   dated `_to_delete_<date>/` folder with a manifest): the earlier `bspat_wspat` runs of `site`
-   and `site+finance` with each series of rates, their derived tables and the supplier tables
-   exported from them, and the networks of 11 to 13 November run on those tables (Carlo, 2
-   December); and the dropped runs with Ameli et al.'s rates (the 18 runs and 6 networks
-   `run_store.csv` marks `dropped`, their supplier tables, and the cancelled Ameli runs of
-   `campaign_20261202_v1`).
-1. **Networks**: the eight tables above, for the networks of green-dolphin-paper on
-   green-porpoise's linopy model (a `runs.yaml` and run store of green-porpoise's own, D3 of the
-   plan), in a session in green-porpoise (opening prompt of 1 December). All eight are on ARC.
-   After the runs of the site factors of 1 December, the tables of water delivery alone, site
-   factor alone, `site`, `site+finance` and `site+finance` at 20 % are to be exported again (no
-   tables with Ameli et al.'s rates: those runs were dropped on 2 December); the networks of those cases wait for them (Carlo, 1 December: worth the
-   rerun). `base`, `base` at 20 % and `finance` stand. The new runs price their water pipeline
-   at each cell's rate, so the exports carry it as green-serval-paper's figures do. In the finance
+0. **Cleanup** (Carlo, 2 December: delete the old results once the global QA passes, and the
+   networks of 11 to 13 November). The runs of `campaign_20261202_v1` are copied, derived and
+   registered (3 December). The list, `results/_maintenance/2026-12-03/cleanup_manifest.tsv`
+   (local and ARC paths, sizes and reasons), waits for Carlo's go-ahead; the items go through a
+   dated `_to_delete_<date>/` folder before the permanent deletion. Ready: the November executions
+   of `site` and `site+finance` with their derived tables, the combined tables of 1 December, the
+   dropped runs with Ameli et al.'s rates (with the cancelled Ameli stages of
+   `campaign_20261202_v1`) and the networks of 11 to 13 November. Kept: the `base` network of
+   11 November at 100 % and its supplier table, the reference of green-porpoise's full-size test 4
+   (`tests/full_size.py` there). Held until green-porpoise's `runs.yaml` takes the tables of
+   `networks_20261203_v1` and drops its networks with Ameli et al.'s rates: the five superseded
+   tables of `networks_20261129_v1` and the tables of `networks_20261113_v1`. green-serval-paper's
+   `scripts/make_figures.py` still reads the Ameli runs for Figure 5 until its decision 14 removes
+   them.
+1. **Networks**: the tables above, for the networks of green-dolphin-paper on green-porpoise's
+   linopy model (a `runs.yaml` and run store of green-porpoise's own, D3 of the plan), in a session
+   in green-porpoise (opening prompt of 1 December). The tables of water delivery alone, site
+   factor alone, `site`, `site+finance` and `site+finance` at 20 % were exported again on
+   3 December (`networks_20261203_v1`, on ARC), with the water pipeline at each cell's rate, as
+   green-serval-paper's figures have it; green-porpoise's `runs.yaml` still names those of
+   29 November for these five networks. `base`, `base` at 20 % and `finance` keep the tables of
+   29 November. In the finance
    cases the network's own assets are to take country rates too (Carlo, 1 December): a port's
    tanks the rate of the port's country, a pipeline that of its supplier's country, also when it
    runs to a port in another country (the simplest rule for the code), each the country's rate
    for PV and onshore wind; in the uniform cases the case's 5 %, as the plants. For a session in
    green-porpoise.
-2. **green-serval-paper**: the finance `\todo`s were resolved there on 1 December. Its figures
-   wait for the runs of the site factors of 1 December (`scripts/make_figures.py`).
+2. **green-serval-paper**: the finance `\todo`s were resolved there on 1 December. The runs of
+   the site factors are in (3 December, above): `scripts/make_figures.py` reads them by run id
+   through the run store, unchanged, so its figures and numbers can be made again, without the
+   lines of Ameli et al.'s rates (its decision 14).
 3. **Development notes elsewhere**: from 27 November they are tracked in Carlo's own repositories
    (his global instructions). green-caribou-paper, green-condor-paper, green-porpoise,
    green-serval-paper, tartan-tortoise and yellow-cat-confirmation still ignore theirs; clean each
@@ -332,20 +402,9 @@ before their global stage ran; their diagnostics had finished.
 ## Luke
 
 He agreed on 27 November to publish his values with the paper's data, citing his Zenodo dataset
-(doi:10.5281/zenodo.15227849). The email of 26 November asked him for no more data. Still open with
-him:
-
-- a flag on the 36 median-filled rents (no run uses his rents now);
-- what the battery, hydrogen and ammonia premiums rest on.
-
-## Zotero (Carlo)
-
-- Delete the automatic export to `green-dolphin-paper/paper/Energy references.bib`, then the file.
-- Add, for the limitation of the cold factor: IEA Wind TCP Task 19 (2017), *Expert Group Study on
-  Recommended Practices 13: Wind Energy in Cold Climates*, 2nd edition,
-  https://iea-wind.org/wp-content/uploads/2022/12/RP-13.2-Cold-Climates.pdf (section 3.1).
-- Tidy the IRENA entries: the cost-of-financing title ends in ", International Renewable Energy
-  Agency", and the 2023 cost report has no institution or URL.
+(doi:10.5281/zenodo.15227849). The email of 26 November asked him for no more data. The questions
+still open with him, and Carlo's other open actions (such as the Zotero entries), are in
+`CARLO_OPEN.md`, untracked, beside these notes (from 3 December).
 
 ## Deferred
 
