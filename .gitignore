@@ -72,3 +72,7 @@ references/
 # The development notes of June 2026, kept local until they are cleaned up (the current notes,
 # DEVELOPMENT_NOTES.md at the top, are tracked)
 /reconciliation/archive/pre-reconciliation/DEVELOPMENT_NOTES.md
+
+# Carlo's open actions and the working log of AI sessions, beside the tracked notes but never tracked
+/CARLO_OPEN.md
+/SCRATCH_DEVELOPMENT_NOTES.md
