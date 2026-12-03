@@ -413,3 +413,10 @@ def test_a_derived_run_reads_its_parents_site_costs_and_the_protected_water_note
     table = pd.DataFrame({"protected_water_pct": [0.0, 50.0, 100.0], "water_km2": [100.0, 100.0, 200.0],
                           "protected_water_km2": [0.0, 50.0, 200.0]})
     assert results.protected_water_note(table) == "3 cells, 2 of them with protected water\n62.5 % of the water of all of them is protected"
+
+
+def test_the_water_cost_per_tonne_of_water_divides_by_the_water_use():
+    # 2 EUR/t of treated water at 1.62 t of water per t of ammonia is 3.24 EUR per tonne of ammonia
+    surface = pd.DataFrame({"water_cost_eur_per_t": [3.24, 8.1], "water_usage_m3_per_t_nh3": [1.62, 1.62]})
+    per_water = results.water_cost_per_tonne_of_water(surface)[results.WATER_COST_PER_TONNE_OF_WATER]
+    assert per_water.tolist() == pytest.approx([2.0, 5.0])

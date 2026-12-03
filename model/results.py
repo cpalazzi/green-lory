@@ -8,6 +8,7 @@ results/campaigns/.
   id (``read_surface`` by folder, for an execution run_store.csv no longer points to);
   ``runs_table`` and ``copy_command``: what run_store.csv records and how to copy an output from ARC;
 - ``site_cost_table``, ``depth_classes``: a run's site-cost table and the depth class of each sea cell;
+- ``water_cost_per_tonne_of_water``: a plant's water cost per tonne of treated water rather than of ammonia;
 - ``at_cells``, ``focal_cell_table``: rows at named cells (the three focal cells by default);
 - ``coast_distance_bands``, ``lcoa_by_band``, ``production_by_band``: coast against inland;
 - ``lowest_feasible_plant``, ``select_plants``: one plant per cell from a land run and a sea run,
@@ -53,6 +54,7 @@ from .parameters import parameter
 
 FOCAL_CELLS = {"Atacama": (-23.0, -69.0), "NW Australia": (-23.0, 117.0), "Central Australia": (-21.0, 135.0)}
 CAPACITY_COLUMN = "scaled_design_max_gridless_onshore_ammonia_capacity_t"
+WATER_COST_PER_TONNE_OF_WATER = "water_cost_eur_per_t_water"  # water_cost_per_tonne_of_water
 REFERENCE_OUTPUT_MT_PER_YEAR = float(parameter("plant.reference_output_mt_per_year"))
 COAST_BANDS = ([-1, 100, 300, 5000], ["coast <100 km", "100-300 km", "inland >300 km"])
 
@@ -159,6 +161,14 @@ def site_cost_layers(surface: pd.DataFrame, run_id: str) -> pd.DataFrame:
     key = ["latitude", "longitude"]
     layers = surface[key].merge(site_cost_table(run_id), on=key, how="inner", validate="one_to_one")
     return layers.assign(site_factor=layers["equipment_cost_multiplier"] * layers["cold_multiplier"])
+
+
+def water_cost_per_tonne_of_water(surface: pd.DataFrame) -> pd.DataFrame:
+    """surface with WATER_COST_PER_TONNE_OF_WATER, the cost of the water a plant uses per tonne of
+    treated water (EUR/t, a cubic metre of water taken as a tonne): the treated-water cost plus water
+    delivery. It is the run's water cost per tonne of ammonia (`water_cost_eur_per_t`) divided by the
+    plant's water use (`water_usage_m3_per_t_nh3`, tonnes of water per tonne of ammonia)."""
+    return surface.assign(**{WATER_COST_PER_TONNE_OF_WATER: surface["water_cost_eur_per_t"] / surface["water_usage_m3_per_t_nh3"]})
 
 
 def site_factor_cells(land_run: str, sea_run: str) -> pd.DataFrame:
