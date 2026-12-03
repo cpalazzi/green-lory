@@ -272,11 +272,13 @@ tokens and the job tokens keep `camp-all`. The parts of the cost are named for w
 - **cost of capital**: what `finance` adds to `base`;
 - **interaction**: what `site+finance` adds beyond the site costs and the cost of capital, the
   cost of capital on the capital that the site factor adds;
-- **treated-water cost**: the cost of water at its source, 2 EUR2020/m3, the cost of
-  desalinated water, paid at sea, lake and river alike and in every case, `base` included. Fresh
+- **treated-water cost**: the cost of water at its source, 2 EUR2020 per tonne of water, the cost
+  of desalinated water, paid at sea, lake and river alike and in every case, `base` included. Fresh
   water could be treated at lower cost; paying the desalination cost at lakes and rivers leaves
   fresh water to other users. It is a cost, not a price, since no seller sets it; it was called
-  the source price.
+  the source price. Water costs are given per tonne of water, as the costs of ammonia are per tonne,
+  so that the plants' 1.62 t of water per tonne of ammonia compares directly (Carlo, 3 December); the
+  code's column and key names keep `_per_m3`, a cubic metre of water being taken as a tonne.
 
 The derived cases water alone and construction alone are called water delivery alone and site
 factor alone. `model/results.py` takes the keys `site_factor`, `water_delivery`,

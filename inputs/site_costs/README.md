@@ -93,7 +93,7 @@ October to 3 November 2026; it stopped at 4 hours, and the remotest site is 6.7 
 
 Sources are the sea, permanent lakes and reservoirs covering at least 10 % of a cell, and large
 rivers covering at least 1 % (GLWD classes 04-05, added on 9 October 2026). The treated-water cost
-is the technology YAML's baseline water cost (2 EUR2020 per m3 in the campaign YAML), the cost of
+is the technology YAML's baseline water cost (2 EUR2020 per tonne of water, a cubic metre, in the campaign YAML), the cost of
 desalinated water, at sea, lake and river alike: fresh water could be treated at lower cost, and
 paying the desalination cost leaves it to other users (named on 2 December 2026, the source price
 before).

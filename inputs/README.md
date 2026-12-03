@@ -37,7 +37,7 @@ synthesis minimum load and ramp limits, the battery's standing loss per day). Th
 
 | Case | Description | Used by |
 |---|---|---|
-| `dea_colocated` | The campaign case: extends the DEA 2050 file with co-located wind and PV, the tracking footprint of Bolinger and Bolinger (2022) and the baseline water price of 2 EUR2020/m3 | the key runs and the campaign; the default of every command (`model/config.py`) |
+| `dea_colocated` | The campaign case: extends the DEA 2050 file with co-located wind and PV, the tracking footprint of Bolinger and Bolinger (2022) and the baseline water cost of 2 EUR2020 per tonne of water | the key runs and the campaign; the default of every command (`model/config.py`) |
 | `dea` | Danish Energy Agency technology data, 2050 values; the data sheets and rows are named in its header | the file above |
 | `way_eur` | Way et al. (2022) 2050 costs as implemented in lcoa-opt (Salmon and Verschuur), converted to EUR2020 | the Way files below; the legacy annuity in `legacy_lcoa/run_legacy_cells.py` |
 | `way_eur_nominal_compression` | The Way case with the nominal hydrogen-compressor cost | the reconciling run (`rep_way2050_flat_amelired_4h_tracking_nominal_h2`) |

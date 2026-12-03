@@ -227,7 +227,7 @@ runs:
     runner: green_lory
     description: >-
       Campaign base (hourly): DEA 2050 costs, uniform 5 % WACC, flat build costs, uniform baseline water
-      of 2 EUR2020/m3 in the headline, no land rent, the hourly one-degree profiles from the ERA5 2019 cutout, fixed-tilt PV only,
+      of 2 EUR2020 per tonne of water in the headline, no land rent, the hourly one-degree profiles from the ERA5 2019 cutout, fixed-tilt PV only,
       co-located wind/PV, the October land build at a 20 % share
     results_class: 50_campaign
     job_token: camp-base
@@ -259,7 +259,7 @@ runs:
     runner: green_lory
     description: >-
       Campaign base_4h (four-hour step): DEA 2050 costs, uniform 5 % WACC, flat build costs, uniform baseline water
-      of 2 EUR2020/m3 in the headline, no land rent, weather in four-hour steps with the wind of cells with water
+      of 2 EUR2020 per tonne of water in the headline, no land rent, weather in four-hour steps with the wind of cells with water
       corrected to their land, fixed-tilt PV only, co-located wind/PV, the October land build at
       a 20 % share
     results_class: 50_campaign
@@ -293,8 +293,8 @@ runs:
     description: >-
       Campaign site (site costs, hourly): as base, with each cell's site factor (remoteness by travel
       time to a city of 20,000 people, GHD 2025, x cold by the cell's coldest hour of 2019 x slope) and
-      water delivery (a pipeline from the nearest sea, lake or large river, on top of the 2 EUR2020/m3
-      treated-water cost) from the site-cost table of the October 20 % land build
+      water delivery (a pipeline from the nearest sea, lake or large river, on top of the treated-water
+      cost of 2 EUR2020 per tonne of water) from the site-cost table of the October 20 % land build
     results_class: 50_campaign
     job_token: camp-site
     tech_yaml: inputs/tech/tech_config_ammonia_plant_2050_dea_colocated.yaml
