@@ -363,30 +363,30 @@ cell, so their land plants need no relabelling (0 cells).
 
 `base`, `base` at 20 % and `finance` keep their tables of 29 November.
 
+**Cleanup** (3 December, on Carlo's go-ahead): the results that the reruns supersede, and those of
+the runs dropped on 2 December, were deleted on the Mac (4.3 GB) and on ARC (2.6 GB, a held move
+and a purge job, 14030661 and 14030663). They were the November executions of `site` and
+`site+finance` with their derived tables, the water delivery alone tables of 1 December, the runs
+and networks with Ameli et al.'s rates (with the cancelled Ameli stages of `campaign_20261202_v1`),
+the networks of 11 to 13 November and `campaign_20261015_v1`, the executions of 15 October on the
+legacy weather. Kept: the `base` network of 11 November at 100 % and its supplier table, the
+reference of green-porpoise's full-size test 4 (`tests/full_size.py` there). Still kept until
+green-porpoise's `runs.yaml` takes the tables of `networks_20261203_v1` and drops its networks
+with Ameli et al.'s rates: the five superseded tables of `networks_20261129_v1` and the tables of
+`networks_20261113_v1`. The plan and records are in `results/_maintenance/2026-12-03/` (untracked)
+and, on ARC, in `_maintenance/2026-12-03/`; `run_store.csv` notes each deletion.
+
 ## Open
 
-0. **Cleanup** (Carlo, 2 December: delete the old results once the global QA passes, and the
-   networks of 11 to 13 November). The runs of `campaign_20261202_v1` are copied, derived and
-   registered (3 December). The list, `results/_maintenance/2026-12-03/cleanup_manifest.tsv`
-   (local and ARC paths, sizes and reasons), waits for Carlo's go-ahead; the items go through a
-   dated `_to_delete_<date>/` folder before the permanent deletion. Ready: the November executions
-   of `site` and `site+finance` with their derived tables, the combined tables of 1 December, the
-   dropped runs with Ameli et al.'s rates (with the cancelled Ameli stages of
-   `campaign_20261202_v1`) and the networks of 11 to 13 November. Kept: the `base` network of
-   11 November at 100 % and its supplier table, the reference of green-porpoise's full-size test 4
-   (`tests/full_size.py` there). Held until green-porpoise's `runs.yaml` takes the tables of
-   `networks_20261203_v1` and drops its networks with Ameli et al.'s rates: the five superseded
-   tables of `networks_20261129_v1` and the tables of `networks_20261113_v1`. green-serval-paper's
-   `scripts/make_figures.py` still reads the Ameli runs for Figure 5 until its decision 14 removes
-   them.
 1. **Networks**: the tables above, for the networks of green-dolphin-paper on green-porpoise's
    linopy model (a `runs.yaml` and run store of green-porpoise's own, D3 of the plan), in a session
    in green-porpoise (opening prompt of 1 December). The tables of water delivery alone, site
    factor alone, `site`, `site+finance` and `site+finance` at 20 % were exported again on
    3 December (`networks_20261203_v1`, on ARC), with the water pipeline at each cell's rate, as
    green-serval-paper's figures have it; green-porpoise's `runs.yaml` still names those of
-   29 November for these five networks. `base`, `base` at 20 % and `finance` keep the tables of
-   29 November. In the finance
+   29 November for these five networks, and still has its networks with Ameli et al.'s rates
+   (dropped on 2 December); once it is updated, those old tables can be deleted (above, Cleanup).
+   `base`, `base` at 20 % and `finance` keep the tables of 29 November. In the finance
    cases the network's own assets are to take country rates too (Carlo, 1 December): a port's
    tanks the rate of the port's country, a pipeline that of its supplier's country, also when it
    runs to a port in another country (the simplest rule for the code), each the country's rate
@@ -395,7 +395,8 @@ cell, so their land plants need no relabelling (0 cells).
 2. **green-serval-paper**: the finance `\todo`s were resolved there on 1 December. The runs of
    the site factors are in (3 December, above): `scripts/make_figures.py` reads them by run id
    through the run store, unchanged, so its figures and numbers can be made again, without the
-   lines of Ameli et al.'s rates (its decision 14).
+   lines of Ameli et al.'s rates (its decision 14), whose results were deleted on 3 December, and
+   with water costs per tonne of water (above, Names).
 3. **Development notes elsewhere**: from 27 November they are tracked in Carlo's own repositories
    (his global instructions). green-caribou-paper, green-condor-paper, green-porpoise,
    green-serval-paper, tartan-tortoise and yellow-cat-confirmation still ignore theirs; clean each
